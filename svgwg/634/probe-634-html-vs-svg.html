@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Probe svgwg#634: ligature across an element boundary, SVG tspan and HTML span side by side</title>
+<link rel="help" href="https://w3c.github.io/svgwg/svg2-draft/text.html#FontsGlyphs">
+<link rel="help" href="https://drafts.csswg.org/css-text-3/#boundary-shaping">
+<!--
+  svgwg#634, after the SVG WG call of 2026-12-01. Written 2026-12-02.
+
+  Robert: "if you replace the text with a p and the tspan with span does it work in all browsers with
+  same tests? ... we could repeat the tests with HTML and see what we get".
+  Nikolas: what happens with x, y, dx, dy, where SVG text chunks begin?
+  Robert: different fonts on different systems give different results. This page loads its own font
+  (Lato-Medium-Liga.ttf next to it, the WPT font with an fi ligature), so the OS fonts play no part.
+
+  Each row: the SVG case (f and i in one <text>, split by a <tspan>), and where CSS has a counterpart,
+  the same split in HTML (<p>f<span>i</span></p>). Same font, same size, same reading method:
+    SVG:  getComputedTextLength() of the <text>, the sum of the advances (dx not included).
+    HTML: the width of the <p> (display: inline-block), minus the horizontal margin, border and padding
+          of the inner span, so only the glyph advances are compared.
+  Each side is compared with its own two references, measured on this page the same way:
+    ref_ligature  "fi"                                   one glyph
+    ref_separate  "fi" with font-variant-ligatures: none two glyphs
+  "ligature" if closer to ref_ligature, "separate" if closer to ref_separate, "unclear" if the two
+  distances differ by less than 0.25.
+
+  Controls (expected before the run):
+    ctl_refs_differ (must change): on each side ref_ligature is narrower than ref_separate by more than 0.5.
+    ctl_same_as_ref (must not change): "fi" again reads "ligature" on each side.
+
+  HTML stand-ins for dx (no HTML attribute moves one letter): margin-left on the span (CSS Text: must
+  break, non-zero margin at the boundary) and position: relative; left (moves the box after layout, not
+  in the CSS Text list, so must not break). dy: position: relative; top. rotate, x, y: no counterpart.
+
+  WebKit before PR 80809/80810 (326993@main, after Safari Technology Preview 257): SVG text DOM
+  methods measure characters one by one, so the SVG column reads "separate" even where the ligature
+  is drawn. Read the drawn SVG column there. The HTML column is not affected.
+-->
+<style>
+@font-face { font-family: "Lato-Medium-Liga"; src: url("Lato-Medium-Liga.ttf"); }
+ body { font: 13px/1.45 -apple-system, system-ui, sans-serif; margin: 1.5rem; max-width: 110rem; }
+ table { border-collapse: collapse; margin: .6rem 0 1.2rem; font-size: 12px; }
+ th, td { border: 1px solid #bbb; padding: 4px 6px; text-align: left; vertical-align: top; }
+ th { background: #eee; } .g { background: #f0f0f0; font-weight: 700; }
+ pre { background: #f5f5f5; padding: .4rem; font-size: 11px; margin: 0; white-space: pre-wrap; max-width: 22rem; }
+ .lig { color: #060; font-weight: 700; } .sep { color: #a00; font-weight: 700; } .unc { color: #a60; font-weight: 700; }
+ svg.case { border: 1px solid #ccc; }
+ .hbox { border: 1px solid #ccc; padding: 2px 4px; width: 150px; height: 84px; overflow: visible; }
+ #ua { font-family: ui-monospace, monospace; font-size: 11px; }
+</style>
+<h1>Ligature across an element boundary: SVG <code>tspan</code> and HTML <code>span</code> (svgwg#634)</h1>
+<p id="ua"></p>
+<p id="status">running...</p>
+<p id="refs"></p>
+<table id="out">
+ <thead><tr><th>case</th><th>SVG markup</th><th>SVG drawn</th><th>SVG result</th><th>HTML markup</th><th>HTML drawn</th><th>HTML result</th><th>expected (written before the run)</th></tr></thead>
+ <tbody></tbody>
+</table>
+<h2>JSON payload</h2>
+<pre id="json">running...</pre>
+<script>
+// svg: the content of <text>; svgAttrs: attributes on <text>; html: the content of <p>. null: no counterpart.
+const CASES = [
+  { group: 'Controls' },
+  { id: 'ctl_same_as_ref', svg: 'fi', html: 'fi', control: 'must read ligature on both sides', expect: 'ligature, ligature' },
+  { group: 'CSS Text: must not break (no change, or a change that does not affect the glyphs)' },
+  { id: 'plain', svg: 'f<tspan>i</tspan>', html: 'f<span>i</span>', expect: 'ligature (CSS: must not break)' },
+  { id: 'paint', svg: 'f<tspan fill="green">i</tspan>', html: 'f<span style="color: green">i</span>', expect: 'ligature (paint does not affect glyphs)' },
+  { id: 'text_decoration', svg: 'f<tspan text-decoration="underline">i</tspan>', html: 'f<span style="text-decoration: underline">i</span>', expect: 'ligature (the CSS Text example)' },
+  { id: 'baseline_shift_zero', svg: 'f<tspan baseline-shift="0">i</tspan>', html: 'f<span style="baseline-shift: 0">i</span>', expect: 'ligature (initial value; HTML: baseline-shift may be unsupported, then same as plain)' },
+  { id: 'padding_on_tspan', svg: 'f<tspan style="padding-left: 10px">i</tspan>', html: null, expect: 'SVG: ligature (padding does not apply to tspan)' },
+  { group: 'CSS Text: must break' },
+  { id: 'padding', svg: null, html: 'f<span style="padding-left: 10px">i</span>', expect: 'HTML: separate (non-zero padding at the boundary)' },
+  { id: 'vertical_align', svg: 'f<tspan style="vertical-align: 10px">i</tspan>', html: 'f<span style="vertical-align: 10px">i</span>', expect: 'separate (vertical-align not initial)' },
+  { id: 'baseline_shift', svg: 'f<tspan baseline-shift="10">i</tspan>', html: 'f<span style="baseline-shift: 10px">i</span>', expect: 'separate (vertical-align longhand not initial; HTML: if baseline-shift is unsupported, same as plain)' },
+  { id: 'bidi_isolate', svg: 'f<tspan style="unicode-bidi: isolate">i</tspan>', html: 'f<span style="unicode-bidi: isolate">i</span>', expect: 'separate (bidi isolation boundary)' },
+  { group: 'CSS Text: a change that affects the glyphs' },
+  { id: 'font_weight', svg: 'f<tspan font-weight="bold">i</tspan>', html: 'f<span style="font-weight: bold">i</span>', expect: 'separate in practice (other face; synthetic bold also changes the width, read the drawing)' },
+  { group: 'Letters moved: SVG attributes and their closest HTML stand-ins' },
+  { id: 'dx_vs_margin', svg: 'f<tspan dx="5">i</tspan>', html: 'f<span style="margin-left: 5px">i</span>', expect: 'SVG: not specified. HTML: separate (non-zero margin at the boundary)' },
+  { id: 'dx_vs_relative_left', svg: 'f<tspan dx="5">i</tspan>', html: 'f<span style="position: relative; left: 5px">i</span>', expect: 'SVG: not specified. HTML: ligature (relative offset is not in the CSS Text list)' },
+  { id: 'dy_vs_relative_top', svg: 'f<tspan dy="5">i</tspan>', html: 'f<span style="position: relative; top: 5px">i</span>', expect: 'SVG: not specified. HTML: ligature (relative offset is not in the CSS Text list)' },
+  { id: 'text_dx', svg: 'fi', svgAttrs: 'dx="0 5"', html: null, expect: 'SVG: ligature (one text node; WPT text-query-ligature-dx.html)' },
+  { id: 'rotate', svg: 'f<tspan rotate="10">i</tspan>', html: null, expect: 'SVG: not specified' },
+  { id: 'x', svg: 'f<tspan x="40">i</tspan>', html: null, expect: 'SVG: separate (new text chunk; SVG 2 bullet kept)' },
+  { id: 'y', svg: 'f<tspan y="60">i</tspan>', html: null, expect: 'SVG: separate (new text chunk)' },
+];
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+const FONT_SVG = 'font-family="Lato-Medium-Liga" font-size="60"';
+const P_STYLE = 'display: inline-block; margin: 0; white-space: nowrap; font: 60px Lato-Medium-Liga';
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+// The markup shown beside each case is built by the same functions that build the case.
+const svgMarkup = (inner, attrs, style) => '<text x="5" y="70" ' + FONT_SVG + (attrs ? ' ' + attrs : '') + (style ? ' style="' + style + '"' : '') + '>' + inner + '</text>';
+const htmlMarkup = (inner, style) => '<p style="' + P_STYLE + (style ? '; ' + style : '') + '">' + inner + '</p>';
+
+function svgCase(inner, attrs, style) {
+  const s = document.createElementNS(SVGNS, 'svg');
+  s.setAttribute('width', '160'); s.setAttribute('height', '90'); s.setAttribute('class', 'case');
+  s.innerHTML = svgMarkup(inner, attrs, style);
+  return { box: s, measure: () => s.firstChild.getComputedTextLength() };
+}
+function htmlCase(inner, style) {
+  const box = document.createElement('div'); box.className = 'hbox';
+  box.innerHTML = htmlMarkup(inner, style);
+  const p = box.firstChild;
+  return { box, measure: () => {
+    let extra = 0;
+    for (const e of p.querySelectorAll('*')) {
+      const cs = getComputedStyle(e);
+      for (const k of ['marginLeft', 'marginRight', 'paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth']) extra += parseFloat(cs[k]) || 0;
+    }
+    return p.getBoundingClientRect().width - extra;
+  } };
+}
+const classify = (v, lig, sep) => { const dl = Math.abs(v - lig), ds = Math.abs(v - sep); return Math.abs(dl - ds) < 0.25 ? 'unclear' : (dl < ds ? 'ligature' : 'separate'); };
+
+document.getElementById('ua').textContent = 'User agent: ' + navigator.userAgent;
+document.fonts.load('60px "Lato-Medium-Liga"', 'fi').then(() => document.fonts.ready).then(() => {
+  const host = document.createElement('div'); document.body.appendChild(host);
+  const put = (c) => { host.appendChild(c.box); return c; };
+  const ref = {
+    svg_ligature: put(svgCase('fi')).measure(),
+    svg_separate: put(svgCase('fi', '', 'font-variant-ligatures: none')).measure(),
+    html_ligature: put(htmlCase('fi')).measure(),
+    html_separate: put(htmlCase('fi', 'font-variant-ligatures: none')).measure(),
+  };
+  host.remove();
+  document.getElementById('refs').innerHTML = 'References. SVG: <b>' + ref.svg_ligature.toFixed(3) + '</b> (fi), <b>' + ref.svg_separate.toFixed(3) +
+    '</b> (font-variant-ligatures: none). HTML: <b>' + ref.html_ligature.toFixed(3) + '</b> (fi), <b>' + ref.html_separate.toFixed(3) + '</b> (font-variant-ligatures: none).';
+
+  const tbody = document.querySelector('#out tbody');
+  const rows = [];
+  for (const c of CASES) {
+    const tr = document.createElement('tr');
+    if (c.group) { tr.innerHTML = '<td class="g" colspan="8">' + esc(c.group) + '</td>'; tbody.appendChild(tr); continue; }
+    for (let i = 0; i < 8; i++) tr.appendChild(document.createElement('td'));
+    tr.children[0].innerHTML = '<code>' + esc(c.id) + '</code>' + (c.control ? '<br>control, ' + esc(c.control) : '');
+    tr.children[7].textContent = c.expect;
+    tbody.appendChild(tr);
+    const row = { id: c.id, control: c.control || null, expected: c.expect };
+    const side = (kind, col, make, markup) => {
+      if (markup === null) { tr.children[col].textContent = 'no counterpart'; return; }
+      tr.children[col].innerHTML = '<pre>' + esc(markup) + '</pre>';
+      const k = make(); tr.children[col + 1].appendChild(k.box);
+      let v, r;
+      try { v = k.measure(); r = classify(v, ref[kind + '_ligature'], ref[kind + '_separate']); } catch (e) { r = 'threw ' + e.name; }
+      tr.children[col + 2].innerHTML = '<span class="' + (r === 'ligature' ? 'lig' : r === 'separate' ? 'sep' : 'unc') + '">' + esc(r) + '</span>' + (v === undefined ? '' : '<br><small>' + v.toFixed(3) + '</small>');
+      row[kind] = { markup, width: v, result: r };
+    };
+    side('svg', 1, () => svgCase(c.svg, c.svgAttrs), c.svg === null ? null : svgMarkup(c.svg, c.svgAttrs));
+    side('html', 4, () => htmlCase(c.html), c.html === null ? null : htmlMarkup(c.html));
+    rows.push(row);
+  }
+  const by = Object.fromEntries(rows.map((r) => [r.id, r]));
+  const controls = {
+    svg_refs_differ: ref.svg_ligature < ref.svg_separate - 0.5,
+    html_refs_differ: ref.html_ligature < ref.html_separate - 0.5,
+    svg_same_as_ref: by.ctl_same_as_ref.svg.result === 'ligature',
+    html_same_as_ref: by.ctl_same_as_ref.html.result === 'ligature',
+  };
+  const controlsPassed = Object.values(controls).every(Boolean);
+  const svgControlsPassed = controls.svg_refs_differ && controls.svg_same_as_ref;
+  const htmlControlsPassed = controls.html_refs_differ && controls.html_same_as_ref;
+  const ua = navigator.userAgent;
+  const engineHint = /Firefox\//.test(ua) ? 'gecko' : /Chrome\/|Chromium\//.test(ua) ? 'blink' : /AppleWebKit/.test(ua) ? 'webkit' : 'unknown';
+  document.getElementById('json').textContent = JSON.stringify({
+    probe: 'probe-634-html-vs-svg',
+    issue: 'https://github.com/w3c/svgwg/issues/634',
+    user_agent: ua, engine_hint: engineHint, character_set: document.characterSet,
+    references: ref, controls, controls_passed: controlsPassed,
+    svg_controls_passed: svgControlsPassed, html_controls_passed: htmlControlsPassed,
+    note: 'SVG: getComputedTextLength(). HTML: width of the inline-block p minus the inner margins, borders and paddings. Each compared with its own references.',
+    rows
+  }, null, 1).replace(/[\u007f-\uffff]/g, (ch) => '\\u' + ch.charCodeAt(0).toString(16).padStart(4, '0'));
+  document.getElementById('status').textContent = 'done. SVG controls ' + (svgControlsPassed ? 'passed' : 'FAILED (font not loaded, or the SVG text DOM methods do not see ligatures: WebKit before 326993@main, read the SVG drawn column)') +
+    '. HTML controls ' + (htmlControlsPassed ? 'passed' : 'FAILED (font not loaded, or no ligature)') + '.';
+});
+</script>
+
+<script>
+// ---------------------------------------------------------------------------
+// Payload buttons. CANONICAL SOURCE: templates/probe-payload-buttons.html
+//
+// Do NOT hand-edit this block inside a probe. Edit the canonical file and run
+//     python3 tools/sync-probe-buttons.py --apply
+// which rewrites this block in templates/probe-template.html and in every
+// attributes/**/examples/probe-*.html, dom/**, elements/**. Before this tool
+// existed the 38 probes carried 9 different variants of it.
+//
+// Self-contained on purpose: it finds the payload <pre> itself (by #json, else
+// the last <pre> on the page), so it works with every probe style without
+// touching the probe's own logic.
+//
+// Two buttons:
+//   Copy JSON payload: clipboard, for pasting into a conversation or an editor.
+//   Download JSON: writes a correctly-named file where the browser supports
+//     it. MiniBrowser had no download UI until Karl added one on 2026-08-16;
+//     older builds render the blob instead of saving it, and Copy is the
+//     route there.
+//
+// Prefer the download where it works, because a saved file can be read selectively
+// and a pasted one cannot. But the Copy path is now safe too: probes render their
+// payload as ASCII-only JSON (\uXXXX escapes), so a clipboard-and-editor round trip
+// cannot change a byte. That mattered on 2026-08-15, when pasting a payload into a
+// text file re-encoded an em dash in a verdict key and made the row look missing.
+//
+// The downloaded bytes are IDENTICAL to what the page displays. Nothing is
+// injected at save time, so a pasted payload and a saved payload are the same
+// artifact; the run date lives in the filename instead.
+// ---------------------------------------------------------------------------
+(function () {
+  const pre = document.getElementById('json')
+    || [...document.querySelectorAll('pre')].pop();
+  if (!pre) return;
+
+  const bar = document.createElement('p');
+  bar.style.cssText = 'display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:.5rem 0';
+
+  const mkBtn = (label) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.style.cssText = 'font:inherit;padding:.3rem .8rem;cursor:pointer';
+    return b;
+  };
+  const copyBtn = mkBtn('Copy JSON payload');
+  const dlBtn = mkBtn('Download JSON');
+
+  const state = document.createElement('span');
+  state.setAttribute('role', 'status');
+  state.setAttribute('aria-live', 'polite');
+  state.style.cssText = 'font-size:12px;font-weight:700';
+
+  bar.append(copyBtn, dlBtn, state);
+  pre.parentNode.insertBefore(bar, pre);
+
+  const say = (msg, ok) => {
+    state.textContent = msg;
+    state.style.color = ok ? '#060' : '#a00';
+  };
+
+  // Refuse to hand over a payload the probe has not finished writing.
+  const payloadText = () => {
+    const text = pre.textContent.trim();
+    return (!text || text === '…') ? null : text;
+  };
+
+  // Browser + version for the filename. Order matters: Edge's UA contains
+  // "Chrome", and Chrome's contains "Safari", so the specific tests come first.
+  const browserTag = (ua, hint) => {
+    let m;
+    if ((m = /Firefox\/([\d.]+)/.exec(ua))) return 'firefox-' + m[1];
+    if ((m = /Edg\/([\d.]+)/.exec(ua))) return 'edge-' + m[1];
+    if ((m = /(?:Chrome|Chromium)\/([\d.]+)/.exec(ua))) return 'chrome-' + m[1];
+    if ((m = /Version\/([\d.]+)[^)]*Safari/.exec(ua))) return 'safari-' + m[1];
+    if (/AppleWebKit/.test(ua)) return 'webkit-unknown-version';
+    return (hint || 'unknown') + '-unknown-version';
+  };
+
+  const slug = (s) => String(s).replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
+
+  // run-<date>-<browser>-<version>-<probe>.json, matching the naming already
+  // used under <family>/reports/.
+  const suggestedFilename = (text) => {
+    let probe = '', ua = navigator.userAgent, hint = '';
+    try {
+      const p = JSON.parse(text);
+      probe = p.probe || '';
+      ua = p.user_agent || ua;
+      hint = p.engine_hint || '';
+    } catch (e) {
+      // A payload that is not valid JSON is worth saving anyway, so fall back to
+      // the document title so the file is still identifiable.
+      probe = (document.title || 'probe').toLowerCase();
+    }
+    if (!probe) probe = (document.title || 'probe').toLowerCase();
+    const d = new Date();
+    const date = [d.getFullYear(),
+                  String(d.getMonth() + 1).padStart(2, '0'),
+                  String(d.getDate()).padStart(2, '0')].join('-');
+    return ['run', date, browserTag(ua, hint), slug(probe)].join('-') + '.json';
+  };
+
+  copyBtn.addEventListener('click', async () => {
+    const text = payloadText();
+    if (!text) { say('the probe has not finished yet. Wait for "done"', false); return; }
+
+    // The async Clipboard API is frequently unavailable on file:// pages, so
+    // fall back to execCommand, and then to simply leaving the payload
+    // selected so ⌘C works.
+    try {
+      await navigator.clipboard.writeText(text);
+      say('copied ' + text.length.toLocaleString() + ' characters', true);
+      return;
+    } catch (e) { /* fall through to the selection path */ }
+
+    const range = document.createRange();
+    range.selectNodeContents(pre);
+    const sel = getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    say(ok ? 'copied ' + text.length.toLocaleString() + ' characters (fallback)'
+           : 'clipboard blocked. The payload is selected, press ⌘C', ok);
+  });
+
+  dlBtn.addEventListener('click', () => {
+    const text = payloadText();
+    if (!text) { say('the probe has not finished yet. Wait for "done"', false); return; }
+
+    const name = suggestedFilename(text);
+    try {
+      const blob = new Blob([text], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      // Revoke on a timer rather than immediately: some engines have not
+      // finished reading the blob when click() returns.
+      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 10000);
+      // NOT "saved". Nothing here can tell whether a file was actually written:
+      // `'download' in HTMLAnchorElement.prototype` is true even in a browser with
+      // no download UI at all, so there is no feature test to run. MiniBrowser is
+      // exactly that case: the click renders the blob instead of saving it, and
+      // this used to claim success anyway (2026-08-15). Say what was attempted and
+      // let the person looking at their Downloads folder be the judge.
+      say('requested ' + name + '. If nothing appears in Downloads this browser has no '
+          + 'download UI: use Copy instead, the payload is ASCII-only so it survives any '
+          + 'editor', true);
+    } catch (e) {
+      say('download blocked (' + e.name + '). Use Copy instead', false);
+    }
+  });
+})();
+</script>
+</html>

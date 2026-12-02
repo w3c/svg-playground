@@ -12,6 +12,7 @@ SVG 2 says "Ligature formation should not be enabled when characters are in diff
 | page | what it asks |
 |---|---|
 | [probe-634-tspan-boundary-shaping.html](probe-634-tspan-boundary-shaping.html) | 14 cases of `f` and `i` split by a `tspan` (or not), each rule of CSS Text 7.3 ported to SVG, plus the SVG-only `x`, `dx` and `rotate`. |
+| [probe-634-html-vs-svg.html](probe-634-html-vs-svg.html) | The same cases with their HTML counterpart beside each one (`<p>f<span>i</span></p>`, same font, measured the same way against its own references), plus `dy`, `y`, and two HTML stand-ins for `dx`: `margin-left` (CSS Text: must break) and `position: relative; left` (not in the CSS Text list). Asked at the SVG WG call of 2026-12-01. |
 
 The text uses [Lato-Medium-Liga.ttf](Lato-Medium-Liga.ttf), the WPT font with an `fi` ligature (copyright 2011-2019 tyPoland Lukasz Dziedzic, SIL Open Font License 1.1, as stated in the font). Each case's `getComputedTextLength()` is compared with `<text>fi</text>` (ligature) and the same text with `font-variant-ligatures: none` (two glyphs). The control fails when the two references are not at least 0.5 apart: the font did not load, or the browser forms no ligature.
 
@@ -39,3 +40,26 @@ The text uses [Lato-Medium-Liga.ttf](Lato-Medium-Liga.ttf), the WPT font with an
 | `<tspan rotate="10">` | no rule | ligature | separate | separate | separate |
 
 Firefox and WebKit break at every `tspan` boundary, as the SVG 2 sentence says. The 27.3 WebKit also broke it for `dx` inside one text node; trunk keeps it, since PR 80809. Chrome follows CSS except for `baseline-shift="10"` (kept, although `vertical-align: 10px` breaks) and `padding` (breaks, although padding does not apply to SVG text).
+
+## Results, 2026-12-02: SVG beside HTML
+
+From the `*-html-vs-svg*` files in [results/](results/). Chrome Canary 160 and Firefox Nightly 163 pass both controls. Safari Technology Preview 257 passes the HTML controls; its SVG side cannot measure ligatures (before PR 80809/80810), so the WebKit SVG column comes from the 2026-11-24 trunk run above.
+
+| case | CSS Text 7.3 | Chrome SVG | Chrome HTML | Firefox SVG | Firefox HTML | WebKit SVG (trunk, 11-24) | STP 257 HTML |
+|---|---|---|---|---|---|---|---|
+| `f<tspan>i</tspan>` / `f<span>i</span>` | must not break | ligature | ligature | **separate** | **ligature** | separate | separate |
+| `fill="green"` / `color: green` | must not break | ligature | ligature | **separate** | **ligature** | separate | separate |
+| `text-decoration: underline` | must not break | ligature | ligature | **separate** | **ligature** | separate | separate |
+| `baseline-shift: 0` | must not break | ligature | ligature | **separate** | **ligature** | separate | separate |
+| `padding-left: 10px` on the `span` | must break | | separate | | separate | | separate |
+| `vertical-align: 10px` | must break | separate | separate | separate | separate | separate | separate |
+| `baseline-shift: 10px` | must break | ligature | ligature | separate | separate | separate | separate |
+| `unicode-bidi: isolate` | must break | separate | separate | separate | separate | separate | separate |
+| `font-weight: bold` | changes the glyphs | separate | separate | separate | separate | separate | separate |
+| `dx="5"` / `margin-left: 5px` | HTML: must break | ligature | separate | separate | separate | separate | separate |
+| `dx="5"` / `position: relative; left: 5px` | HTML: not listed | ligature | ligature | separate | ligature | separate | separate |
+| `dy="5"` / `position: relative; top: 5px` | HTML: not listed | ligature | ligature | separate | ligature | (not run) | separate |
+| `<tspan y="60">` | SVG: new text chunk | separate | | separate | | (not run) | |
+
+**Firefox follows CSS Text in HTML and not in SVG**: the four "must not break" rows keep the ligature across a `span` and break it across a `tspan`. Chrome gives the same answer in SVG and HTML on every row with a counterpart, except `dx` against `margin-left`. WebKit breaks at every element boundary, in HTML too. `baseline-shift: 10px` keeps the ligature in Chrome, in SVG and in HTML.
+

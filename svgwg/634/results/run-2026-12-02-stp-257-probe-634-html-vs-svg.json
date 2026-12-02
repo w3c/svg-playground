@@ -1,0 +1,265 @@
+{
+ "probe": "probe-634-html-vs-svg",
+ "issue": "https://github.com/w3c/svgwg/issues/634",
+ "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15",
+ "engine_hint": "webkit",
+ "character_set": "UTF-8",
+ "references": {
+  "svg_ligature": 35.7599983215332,
+  "svg_separate": 35.7599983215332,
+  "html_ligature": 34.78125,
+  "html_separate": 35.765625
+ },
+ "controls": {
+  "svg_refs_differ": false,
+  "html_refs_differ": true,
+  "svg_same_as_ref": false,
+  "html_same_as_ref": true
+ },
+ "controls_passed": false,
+ "svg_controls_passed": false,
+ "html_controls_passed": true,
+ "note": "SVG: getComputedTextLength(). HTML: width of the inline-block p minus the inner margins, borders and paddings. Each compared with its own references.",
+ "rows": [
+  {
+   "id": "ctl_same_as_ref",
+   "control": "must read ligature on both sides",
+   "expected": "ligature, ligature",
+   "svg": {
+    "markup": "<text x=\"5\" y=\"70\" font-family=\"Lato-Medium-Liga\" font-size=\"60\">fi</text>",
+    "width": 35.7599983215332,
+    "result": "unclear"
+   },
+   "html": {
+    "markup": "<p style=\"display: inline-block; margin: 0; white-space: nowrap; font: 60px Lato-Medium-Liga\">fi</p>",
+    "width": 34.78125,
+    "result": "ligature"
+   }
+  },
+  {
+   "id": "plain",
+   "control": null,
+   "expected": "ligature (CSS: must not break)",
+   "svg": {
+    "markup": "<text x=\"5\" y=\"70\" font-family=\"Lato-Medium-Liga\" font-size=\"60\">f<tspan>i</tspan></text>",
+    "width": 35.7599983215332,
+    "result": "unclear"
+   },
+   "html": {
+    "markup": "<p style=\"display: inline-block; margin: 0; white-space: nowrap; font: 60px Lato-Medium-Liga\">f<span>i</span></p>",
+    "width": 35.765625,
+    "result": "separate"
+   }
+  },
+  {
+   "id": "paint",
+   "control": null,
+   "expected": "ligature (paint does not affect glyphs)",
+   "svg": {
+    "markup": "<text x=\"5\" y=\"70\" font-family=\"Lato-Medium-Liga\" font-size=\"60\">f<tspan fill=\"green\">i</tspan></text>",
+    "width": 35.7599983215332,
+    "result": "unclear"
+   },
+   "html": {
+    "markup": "<p style=\"display: inline-block; margin: 0; white-space: nowrap; font: 60px Lato-Medium-Liga\">f<span style=\"color: green\">i</span></p>",
+    "width": 35.765625,
+    "result": "separate"
+   }
+  },
+  {
+   "id": "text_decoration",
+   "control": null,
+   "expected": "ligature (the CSS Text example)",
+   "svg": {
+    "markup": "<text x=\"5\" y=\"70\" font-family=\"Lato-Medium-Liga\" font-size=\"60\">f<tspan text-decoration=\"underline\">i</tspan></text>",
+    "width": 35.7599983215332,
+    "result": "unclear"
+   },
+   "html": {
+    "markup": "<p style=\"display: inline-block; margin: 0; white-space: nowrap; font: 60px Lato-Medium-Liga\">f<span style=\"text-decoration: underline\">i</span></p>",
+    "width": 35.765625,
+    "result": "separate"
+   }
+  },
+  {
+   "id": "baseline_shift_zero",
+   "control": null,
+   "expected": "ligature (initial value; HTML: baseline-shift may be unsupported, then same as plain)",
+   "svg": {
+    "markup": "<text x=\"5\" y=\"70\" font-family=\"Lato-Medium-Liga\" font-size=\"60\">f<tspan baseline-shift=\"0\">i</tspan></text>",
+    "width": 35.7599983215332,
+    "result": "unclear"
+   },
+   "html": {
+    "markup": "<p style=\"display: inline-block; margin: 0; white-space: nowrap; font: 60px Lato-Medium-Liga\">f<span style=\"baseline-shift: 0\">i</span></p>",
+    "width": 35.765625,
+    "result": "separate"
+   }
+  },
+  {
+   "id": "padding_on_tspan",
+   "control": null,
+   "expected": "SVG: ligature (padding does not apply to tspan)",
+   "svg": {
+    "markup": "<text x=\"5\" y=\"70\" font-family=\"Lato-Medium-Liga\" font-size=\"60\">f<tspan style=\"padding-left: 10px\">i</tspan></text>",
+    "width": 35.7599983215332,
+    "result": "unclear"
+   }
+  },
+  {
+   "id": "padding",
+   "control": null,
+   "expected": "HTML: separate (non-zero padding at the boundary)",
+   "html": {
+    "markup": "<p style=\"display: inline-block; margin: 0; white-space: nowrap; font: 60px Lato-Medium-Liga\">f<span style=\"padding-left: 10px\">i</span></p>",
+    "width": 35.765625,
+    "result": "separate"
+   }
+  },
+  {
+   "id": "vertical_align",
+   "control": null,
+   "expected": "separate (vertical-align not initial)",
+   "svg": {
+    "markup": "<text x=\"5\" y=\"70\" font-family=\"Lato-Medium-Liga\" font-size=\"60\">f<tspan style=\"vertical-align: 10px\">i</tspan></text>",
+    "width": 35.7599983215332,
+    "result": "unclear"
+   },
+   "html": {
+    "markup": "<p style=\"display: inline-block; margin: 0; white-space: nowrap; font: 60px Lato-Medium-Liga\">f<span style=\"vertical-align: 10px\">i</span></p>",
+    "width": 35.765625,
+    "result": "separate"
+   }
+  },
+  {
+   "id": "baseline_shift",
+   "control": null,
+   "expected": "separate (vertical-align longhand not initial; HTML: if baseline-shift is unsupported, same as plain)",
+   "svg": {
+    "markup": "<text x=\"5\" y=\"70\" font-family=\"Lato-Medium-Liga\" font-size=\"60\">f<tspan baseline-shift=\"10\">i</tspan></text>",
+    "width": 35.7599983215332,
+    "result": "unclear"
+   },
+   "html": {
+    "markup": "<p style=\"display: inline-block; margin: 0; white-space: nowrap; font: 60px Lato-Medium-Liga\">f<span style=\"baseline-shift: 10px\">i</span></p>",
+    "width": 35.765625,
+    "result": "separate"
+   }
+  },
+  {
+   "id": "bidi_isolate",
+   "control": null,
+   "expected": "separate (bidi isolation boundary)",
+   "svg": {
+    "markup": "<text x=\"5\" y=\"70\" font-family=\"Lato-Medium-Liga\" font-size=\"60\">f<tspan style=\"unicode-bidi: isolate\">i</tspan></text>",
+    "width": 35.7599983215332,
+    "result": "unclear"
+   },
+   "html": {
+    "markup": "<p style=\"display: inline-block; margin: 0; white-space: nowrap; font: 60px Lato-Medium-Liga\">f<span style=\"unicode-bidi: isolate\">i</span></p>",
+    "width": 35.765625,
+    "result": "separate"
+   }
+  },
+  {
+   "id": "font_weight",
+   "control": null,
+   "expected": "separate in practice (other face; synthetic bold also changes the width, read the drawing)",
+   "svg": {
+    "markup": "<text x=\"5\" y=\"70\" font-family=\"Lato-Medium-Liga\" font-size=\"60\">f<tspan font-weight=\"bold\">i</tspan></text>",
+    "width": 35.7599983215332,
+    "result": "unclear"
+   },
+   "html": {
+    "markup": "<p style=\"display: inline-block; margin: 0; white-space: nowrap; font: 60px Lato-Medium-Liga\">f<span style=\"font-weight: bold\">i</span></p>",
+    "width": 35.765625,
+    "result": "separate"
+   }
+  },
+  {
+   "id": "dx_vs_margin",
+   "control": null,
+   "expected": "SVG: not specified. HTML: separate (non-zero margin at the boundary)",
+   "svg": {
+    "markup": "<text x=\"5\" y=\"70\" font-family=\"Lato-Medium-Liga\" font-size=\"60\">f<tspan dx=\"5\">i</tspan></text>",
+    "width": 35.7599983215332,
+    "result": "unclear"
+   },
+   "html": {
+    "markup": "<p style=\"display: inline-block; margin: 0; white-space: nowrap; font: 60px Lato-Medium-Liga\">f<span style=\"margin-left: 5px\">i</span></p>",
+    "width": 35.765625,
+    "result": "separate"
+   }
+  },
+  {
+   "id": "dx_vs_relative_left",
+   "control": null,
+   "expected": "SVG: not specified. HTML: ligature (relative offset is not in the CSS Text list)",
+   "svg": {
+    "markup": "<text x=\"5\" y=\"70\" font-family=\"Lato-Medium-Liga\" font-size=\"60\">f<tspan dx=\"5\">i</tspan></text>",
+    "width": 35.7599983215332,
+    "result": "unclear"
+   },
+   "html": {
+    "markup": "<p style=\"display: inline-block; margin: 0; white-space: nowrap; font: 60px Lato-Medium-Liga\">f<span style=\"position: relative; left: 5px\">i</span></p>",
+    "width": 35.765625,
+    "result": "separate"
+   }
+  },
+  {
+   "id": "dy_vs_relative_top",
+   "control": null,
+   "expected": "SVG: not specified. HTML: ligature (relative offset is not in the CSS Text list)",
+   "svg": {
+    "markup": "<text x=\"5\" y=\"70\" font-family=\"Lato-Medium-Liga\" font-size=\"60\">f<tspan dy=\"5\">i</tspan></text>",
+    "width": 35.7599983215332,
+    "result": "unclear"
+   },
+   "html": {
+    "markup": "<p style=\"display: inline-block; margin: 0; white-space: nowrap; font: 60px Lato-Medium-Liga\">f<span style=\"position: relative; top: 5px\">i</span></p>",
+    "width": 35.765625,
+    "result": "separate"
+   }
+  },
+  {
+   "id": "text_dx",
+   "control": null,
+   "expected": "SVG: ligature (one text node; WPT text-query-ligature-dx.html)",
+   "svg": {
+    "markup": "<text x=\"5\" y=\"70\" font-family=\"Lato-Medium-Liga\" font-size=\"60\" dx=\"0 5\">fi</text>",
+    "width": 35.7599983215332,
+    "result": "unclear"
+   }
+  },
+  {
+   "id": "rotate",
+   "control": null,
+   "expected": "SVG: not specified",
+   "svg": {
+    "markup": "<text x=\"5\" y=\"70\" font-family=\"Lato-Medium-Liga\" font-size=\"60\">f<tspan rotate=\"10\">i</tspan></text>",
+    "width": 35.7599983215332,
+    "result": "unclear"
+   }
+  },
+  {
+   "id": "x",
+   "control": null,
+   "expected": "SVG: separate (new text chunk; SVG 2 bullet kept)",
+   "svg": {
+    "markup": "<text x=\"5\" y=\"70\" font-family=\"Lato-Medium-Liga\" font-size=\"60\">f<tspan x=\"40\">i</tspan></text>",
+    "width": 35.7599983215332,
+    "result": "unclear"
+   }
+  },
+  {
+   "id": "y",
+   "control": null,
+   "expected": "SVG: separate (new text chunk)",
+   "svg": {
+    "markup": "<text x=\"5\" y=\"70\" font-family=\"Lato-Medium-Liga\" font-size=\"60\">f<tspan y=\"60\">i</tspan></text>",
+    "width": 35.7599983215332,
+    "result": "unclear"
+   }
+  }
+ ]
+}
