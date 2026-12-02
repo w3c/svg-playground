@@ -1,0 +1,525 @@
+{
+ "probe": "probe-1232-f-markers",
+ "issue": "https://github.com/w3c/svgwg/issues/1232",
+ "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Safari/537.36",
+ "engine_hint": "blink",
+ "character_set": "UTF-8",
+ "controls": {
+  "ctl_differ": true,
+  "ctl_same": true
+ },
+ "controls_passed": true,
+ "note": "Each case is drawn as an SVG image into a 120 x 100 canvas. clip: box of blue and lime pixels; lime: box of lime pixels; [x0, y0, x1, y1).",
+ "rows": [
+  {
+   "id": "ctl_same_a",
+   "marker": "<marker id=\"m\" markerUnits=\"userSpaceOnUse\" markerWidth=\"40\" markerHeight=\"20\" refX=\"0\" refY=\"0\" overflow=\"hidden\">\n  <rect x=\"-1000\" y=\"-1000\" width=\"2000\" height=\"2000\" fill=\"blue\"/>\n  <rect width=\"10\" height=\"10\" fill=\"lime\"/>\n</marker>",
+   "clip": [
+    40,
+    40,
+    80,
+    60
+   ],
+   "lime": [
+    40,
+    40,
+    50,
+    50
+   ],
+   "error": null,
+   "expected_clip": [
+    40,
+    40,
+    80,
+    60
+   ],
+   "expected_lime": [
+    40,
+    40,
+    50,
+    50
+   ],
+   "matches_expected": true
+  },
+  {
+   "id": "ctl_same_b",
+   "marker": "<marker id=\"m\" markerUnits=\"userSpaceOnUse\" markerWidth=\"40\" markerHeight=\"20\" refX=\"0\" refY=\"0\" overflow=\"hidden\">\n  <rect x=\"-1000\" y=\"-1000\" width=\"2000\" height=\"2000\" fill=\"blue\"/>\n  <rect width=\"10\" height=\"10\" fill=\"lime\"/>\n</marker>",
+   "clip": [
+    40,
+    40,
+    80,
+    60
+   ],
+   "lime": [
+    40,
+    40,
+    50,
+    50
+   ],
+   "error": null,
+   "expected_clip": [
+    40,
+    40,
+    80,
+    60
+   ],
+   "expected_lime": [
+    40,
+    40,
+    50,
+    50
+   ],
+   "matches_expected": true
+  },
+  {
+   "id": "no_viewbox",
+   "marker": "<marker id=\"m\" markerUnits=\"userSpaceOnUse\" markerWidth=\"40\" markerHeight=\"20\" refX=\"0\" refY=\"0\" overflow=\"hidden\">\n  <rect x=\"-1000\" y=\"-1000\" width=\"2000\" height=\"2000\" fill=\"blue\"/>\n  <rect width=\"10\" height=\"10\" fill=\"lime\"/>\n</marker>",
+   "clip": [
+    40,
+    40,
+    80,
+    60
+   ],
+   "lime": [
+    40,
+    40,
+    50,
+    50
+   ],
+   "error": null,
+   "expected_clip": [
+    40,
+    40,
+    80,
+    60
+   ],
+   "expected_lime": [
+    40,
+    40,
+    50,
+    50
+   ],
+   "matches_expected": true
+  },
+  {
+   "id": "viewbox_meet",
+   "marker": "<marker id=\"m\" markerUnits=\"userSpaceOnUse\" markerWidth=\"40\" markerHeight=\"20\" refX=\"0\" refY=\"0\" overflow=\"hidden\" viewBox=\"0 0 10 10\">\n  <rect x=\"-1000\" y=\"-1000\" width=\"2000\" height=\"2000\" fill=\"blue\"/>\n  <rect width=\"10\" height=\"10\" fill=\"lime\"/>\n</marker>",
+   "clip": [
+    30,
+    40,
+    70,
+    60
+   ],
+   "lime": [
+    40,
+    40,
+    60,
+    60
+   ],
+   "error": null,
+   "expected_clip": [
+    30,
+    40,
+    70,
+    60
+   ],
+   "expected_lime": [
+    40,
+    40,
+    60,
+    60
+   ],
+   "matches_expected": true
+  },
+  {
+   "id": "viewbox_par_none",
+   "marker": "<marker id=\"m\" markerUnits=\"userSpaceOnUse\" markerWidth=\"40\" markerHeight=\"20\" refX=\"0\" refY=\"0\" overflow=\"hidden\" viewBox=\"0 0 10 10\" preserveAspectRatio=\"none\">\n  <rect x=\"-1000\" y=\"-1000\" width=\"2000\" height=\"2000\" fill=\"blue\"/>\n  <rect width=\"10\" height=\"10\" fill=\"lime\"/>\n</marker>",
+   "clip": [
+    40,
+    40,
+    80,
+    60
+   ],
+   "lime": [
+    40,
+    40,
+    80,
+    60
+   ],
+   "error": null,
+   "expected_clip": [
+    40,
+    40,
+    80,
+    60
+   ],
+   "expected_lime": [
+    40,
+    40,
+    80,
+    60
+   ],
+   "matches_expected": true
+  },
+  {
+   "id": "viewbox_xminymin",
+   "marker": "<marker id=\"m\" markerUnits=\"userSpaceOnUse\" markerWidth=\"40\" markerHeight=\"20\" refX=\"0\" refY=\"0\" overflow=\"hidden\" viewBox=\"0 0 10 10\" preserveAspectRatio=\"xMinYMin meet\">\n  <rect x=\"-1000\" y=\"-1000\" width=\"2000\" height=\"2000\" fill=\"blue\"/>\n  <rect width=\"10\" height=\"10\" fill=\"lime\"/>\n</marker>",
+   "clip": [
+    40,
+    40,
+    80,
+    60
+   ],
+   "lime": [
+    40,
+    40,
+    60,
+    60
+   ],
+   "error": null,
+   "expected_clip": [
+    40,
+    40,
+    80,
+    60
+   ],
+   "expected_lime": [
+    40,
+    40,
+    60,
+    60
+   ],
+   "matches_expected": true
+  },
+  {
+   "id": "viewbox_xmaxymax",
+   "marker": "<marker id=\"m\" markerUnits=\"userSpaceOnUse\" markerWidth=\"40\" markerHeight=\"20\" refX=\"0\" refY=\"0\" overflow=\"hidden\" viewBox=\"0 0 10 10\" preserveAspectRatio=\"xMaxYMax meet\">\n  <rect x=\"-1000\" y=\"-1000\" width=\"2000\" height=\"2000\" fill=\"blue\"/>\n  <rect width=\"10\" height=\"10\" fill=\"lime\"/>\n</marker>",
+   "clip": [
+    20,
+    40,
+    60,
+    60
+   ],
+   "lime": [
+    40,
+    40,
+    60,
+    60
+   ],
+   "error": null,
+   "expected_clip": [
+    20,
+    40,
+    60,
+    60
+   ],
+   "expected_lime": [
+    40,
+    40,
+    60,
+    60
+   ],
+   "matches_expected": true
+  },
+  {
+   "id": "viewbox_slice",
+   "marker": "<marker id=\"m\" markerUnits=\"userSpaceOnUse\" markerWidth=\"40\" markerHeight=\"20\" refX=\"0\" refY=\"0\" overflow=\"hidden\" viewBox=\"0 0 10 10\" preserveAspectRatio=\"xMidYMid slice\">\n  <rect x=\"-1000\" y=\"-1000\" width=\"2000\" height=\"2000\" fill=\"blue\"/>\n  <rect width=\"10\" height=\"10\" fill=\"lime\"/>\n</marker>",
+   "clip": [
+    40,
+    50,
+    80,
+    70
+   ],
+   "lime": [
+    40,
+    50,
+    80,
+    70
+   ],
+   "error": null,
+   "expected_clip": [
+    40,
+    50,
+    80,
+    70
+   ],
+   "expected_lime": [
+    40,
+    50,
+    80,
+    70
+   ],
+   "matches_expected": true
+  },
+  {
+   "id": "css_object_fit_none",
+   "marker": "<marker id=\"m\" markerUnits=\"userSpaceOnUse\" markerWidth=\"40\" markerHeight=\"20\" refX=\"0\" refY=\"0\" overflow=\"hidden\" viewBox=\"0 0 10 10\" style=\"object-fit: none\">\n  <rect x=\"-1000\" y=\"-1000\" width=\"2000\" height=\"2000\" fill=\"blue\"/>\n  <rect width=\"10\" height=\"10\" fill=\"lime\"/>\n</marker>",
+   "clip": [
+    30,
+    40,
+    70,
+    60
+   ],
+   "lime": [
+    40,
+    40,
+    60,
+    60
+   ],
+   "error": null,
+   "expected_clip": [
+    30,
+    40,
+    70,
+    60
+   ],
+   "expected_lime": [
+    40,
+    40,
+    60,
+    60
+   ],
+   "matches_expected": true
+  },
+  {
+   "id": "css_object_position",
+   "marker": "<marker id=\"m\" markerUnits=\"userSpaceOnUse\" markerWidth=\"40\" markerHeight=\"20\" refX=\"0\" refY=\"0\" overflow=\"hidden\" viewBox=\"0 0 10 10\" style=\"object-position: 0 0\">\n  <rect x=\"-1000\" y=\"-1000\" width=\"2000\" height=\"2000\" fill=\"blue\"/>\n  <rect width=\"10\" height=\"10\" fill=\"lime\"/>\n</marker>",
+   "clip": [
+    30,
+    40,
+    70,
+    60
+   ],
+   "lime": [
+    40,
+    40,
+    60,
+    60
+   ],
+   "error": null,
+   "expected_clip": [
+    30,
+    40,
+    70,
+    60
+   ],
+   "expected_lime": [
+    40,
+    40,
+    60,
+    60
+   ],
+   "matches_expected": true
+  },
+  {
+   "id": "css_object_view_box_on_viewbox",
+   "marker": "<marker id=\"m\" markerUnits=\"userSpaceOnUse\" markerWidth=\"40\" markerHeight=\"20\" refX=\"0\" refY=\"0\" overflow=\"hidden\" viewBox=\"0 0 10 10\" style=\"object-view-box: inset(0 50% 50% 0)\">\n  <rect x=\"-1000\" y=\"-1000\" width=\"2000\" height=\"2000\" fill=\"blue\"/>\n  <rect width=\"10\" height=\"10\" fill=\"lime\"/>\n</marker>",
+   "clip": [
+    30,
+    40,
+    70,
+    60
+   ],
+   "lime": [
+    40,
+    40,
+    60,
+    60
+   ],
+   "error": null,
+   "expected_clip": [
+    30,
+    40,
+    70,
+    60
+   ],
+   "expected_lime": [
+    40,
+    40,
+    60,
+    60
+   ],
+   "matches_expected": true
+  },
+  {
+   "id": "css_object_view_box_no_viewbox",
+   "marker": "<marker id=\"m\" markerUnits=\"userSpaceOnUse\" markerWidth=\"40\" markerHeight=\"20\" refX=\"0\" refY=\"0\" overflow=\"hidden\" style=\"object-view-box: xywh(0 0 10 10)\">\n  <rect x=\"-1000\" y=\"-1000\" width=\"2000\" height=\"2000\" fill=\"blue\"/>\n  <rect width=\"10\" height=\"10\" fill=\"lime\"/>\n</marker>",
+   "clip": [
+    40,
+    40,
+    80,
+    60
+   ],
+   "lime": [
+    40,
+    40,
+    50,
+    50
+   ],
+   "error": null,
+   "expected_clip": [
+    40,
+    40,
+    80,
+    60
+   ],
+   "expected_lime": [
+    40,
+    40,
+    50,
+    50
+   ],
+   "matches_expected": true
+  },
+  {
+   "id": "css_object_fit_fill_no_viewbox",
+   "marker": "<marker id=\"m\" markerUnits=\"userSpaceOnUse\" markerWidth=\"40\" markerHeight=\"20\" refX=\"0\" refY=\"0\" overflow=\"hidden\" style=\"object-fit: fill\">\n  <rect x=\"-1000\" y=\"-1000\" width=\"2000\" height=\"2000\" fill=\"blue\"/>\n  <rect width=\"10\" height=\"10\" fill=\"lime\"/>\n</marker>",
+   "clip": [
+    40,
+    40,
+    80,
+    60
+   ],
+   "lime": [
+    40,
+    40,
+    50,
+    50
+   ],
+   "error": null,
+   "expected_clip": [
+    40,
+    40,
+    80,
+    60
+   ],
+   "expected_lime": [
+    40,
+    40,
+    50,
+    50
+   ],
+   "matches_expected": true
+  },
+  {
+   "id": "css_object_fit_contain_on_par_none",
+   "marker": "<marker id=\"m\" markerUnits=\"userSpaceOnUse\" markerWidth=\"40\" markerHeight=\"20\" refX=\"0\" refY=\"0\" overflow=\"hidden\" viewBox=\"0 0 10 10\" preserveAspectRatio=\"none\" style=\"object-fit: contain\">\n  <rect x=\"-1000\" y=\"-1000\" width=\"2000\" height=\"2000\" fill=\"blue\"/>\n  <rect width=\"10\" height=\"10\" fill=\"lime\"/>\n</marker>",
+   "clip": [
+    40,
+    40,
+    80,
+    60
+   ],
+   "lime": [
+    40,
+    40,
+    80,
+    60
+   ],
+   "error": null,
+   "expected_clip": [
+    40,
+    40,
+    80,
+    60
+   ],
+   "expected_lime": [
+    40,
+    40,
+    80,
+    60
+   ],
+   "matches_expected": true
+  },
+  {
+   "id": "smil_set_viewbox",
+   "marker": "<marker id=\"m\" markerUnits=\"userSpaceOnUse\" markerWidth=\"40\" markerHeight=\"20\" refX=\"0\" refY=\"0\" overflow=\"hidden\" viewBox=\"0 0 10 10\">\n  <rect x=\"-1000\" y=\"-1000\" width=\"2000\" height=\"2000\" fill=\"blue\"/>\n  <rect width=\"10\" height=\"10\" fill=\"lime\"/>\n  <set attributeName=\"viewBox\" to=\"0 0 20 20\"/>\n</marker>",
+   "clip": [
+    30,
+    40,
+    70,
+    60
+   ],
+   "lime": [
+    40,
+    40,
+    50,
+    50
+   ],
+   "error": null,
+   "expected_clip": [
+    30,
+    40,
+    70,
+    60
+   ],
+   "expected_lime": [
+    40,
+    40,
+    50,
+    50
+   ],
+   "matches_expected": true
+  },
+  {
+   "id": "smil_set_par",
+   "marker": "<marker id=\"m\" markerUnits=\"userSpaceOnUse\" markerWidth=\"40\" markerHeight=\"20\" refX=\"0\" refY=\"0\" overflow=\"hidden\" viewBox=\"0 0 10 10\">\n  <rect x=\"-1000\" y=\"-1000\" width=\"2000\" height=\"2000\" fill=\"blue\"/>\n  <rect width=\"10\" height=\"10\" fill=\"lime\"/>\n  <set attributeName=\"preserveAspectRatio\" to=\"none\"/>\n</marker>",
+   "clip": [
+    40,
+    40,
+    80,
+    60
+   ],
+   "lime": [
+    40,
+    40,
+    80,
+    60
+   ],
+   "error": null,
+   "expected_clip": [
+    40,
+    40,
+    80,
+    60
+   ],
+   "expected_lime": [
+    40,
+    40,
+    80,
+    60
+   ],
+   "matches_expected": true
+  },
+  {
+   "id": "smil_set_viewbox_from_none",
+   "marker": "<marker id=\"m\" markerUnits=\"userSpaceOnUse\" markerWidth=\"40\" markerHeight=\"20\" refX=\"0\" refY=\"0\" overflow=\"hidden\">\n  <rect x=\"-1000\" y=\"-1000\" width=\"2000\" height=\"2000\" fill=\"blue\"/>\n  <rect width=\"10\" height=\"10\" fill=\"lime\"/>\n  <set attributeName=\"viewBox\" to=\"0 0 10 10\"/>\n</marker>",
+   "clip": [
+    30,
+    40,
+    70,
+    60
+   ],
+   "lime": [
+    40,
+    40,
+    60,
+    60
+   ],
+   "error": null,
+   "expected_clip": [
+    30,
+    40,
+    70,
+    60
+   ],
+   "expected_lime": [
+    40,
+    40,
+    60,
+    60
+   ],
+   "matches_expected": true
+  }
+ ]
+}

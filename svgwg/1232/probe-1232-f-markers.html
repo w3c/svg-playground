@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Probe svgwg#1232 f: marker viewBox and preserveAspectRatio today, and object-* on marker</title>
+<link rel="help" href="https://github.com/w3c/svgwg/issues/1232">
+<link rel="help" href="https://w3c.github.io/svgwg/svg2-draft/painting.html#MarkerElement">
+<link rel="help" href="https://drafts.csswg.org/css-images-4/#the-object-view-box">
+<!--
+  svgwg#1232, after Robert's comment of 2026-12-01: a marker without a viewBox, markerWidth and markerHeight
+  that are not CSS properties, and SMIL animation of viewBox and preserveAspectRatio. Written 2026-12-02.
+
+  What any new mapping (viewBox to object-view-box, preserveAspectRatio to object-fit and object-position)
+  has to reproduce for markers. Each case is one SVG document drawn as an image into a canvas, then read
+  back as pixels.
+
+  Every case: a 120 x 100 SVG, a line whose start vertex V is (40, 40), stroke none, marker-start.
+  The marker: markerUnits="userSpaceOnUse" markerWidth="40" markerHeight="20" refX="0" refY="0"
+  overflow="hidden", content = a huge blue rect (it fills whatever the marker clip shows) and a lime
+  rect 0 0 10 10 (it shows how the viewBox is mapped).
+  Read: "clip" = bounding box of the blue and lime pixels; "lime" = bounding box of the lime pixels.
+  Boxes are [x0, y0, x1, y1), in pixels of the 120 x 100 image.
+
+  Expected, worked out before the run from SVG 2 (viewBox and preserveAspectRatio, marker section):
+  with refX = refY = 0, the viewBox origin sits on V, so alignment moves the clip, not the lime square.
+    no viewBox                        clip [40,40,80,60]  lime [40,40,50,50]
+    viewBox 0 0 10 10 (xMidYMid meet) clip [30,40,70,60]  lime [40,40,60,60]  scale 2, 10 px to the left
+    ... preserveAspectRatio none      clip [40,40,80,60]  lime [40,40,80,60]  scale 4 x 2
+    ... xMinYMin meet                 clip [40,40,80,60]  lime [40,40,60,60]
+    ... xMaxYMax meet                 clip [20,40,60,60]  lime [40,40,60,60]
+    ... xMidYMid slice                clip [40,50,80,70]  lime [40,50,80,70]  scale 4, 10 px down
+  CSS rows: object-fit, object-position, object-view-box set on the marker by author CSS. Expected today:
+  no change (they apply to replaced elements, not to marker), so each row expects the box of its base row.
+  SMIL rows: <set> at begin 0, so the value applies from the first frame with no timing dependence.
+
+  Controls:
+    ctl_differ (must change): "no viewBox" and "viewBox meet" give different lime boxes.
+    ctl_same (must not change): the "no viewBox" case drawn twice gives the same boxes.
+-->
+<style>
+ body { font: 13px/1.45 -apple-system, system-ui, sans-serif; margin: 1.5rem; max-width: 110rem; }
+ table { border-collapse: collapse; margin: .6rem 0 1.2rem; font-size: 12px; }
+ th, td { border: 1px solid #bbb; padding: 4px 6px; text-align: left; vertical-align: top; }
+ th { background: #eee; } .g { background: #f0f0f0; font-weight: 700; }
+ pre { background: #f5f5f5; padding: .4rem; font-size: 11px; margin: 0; white-space: pre-wrap; max-width: 34rem; }
+ .ok { color: #060; font-weight: 700; } .no { color: #a00; font-weight: 700; }
+ canvas, img { border: 1px solid #ccc; image-rendering: pixelated; width: 240px; height: 200px; }
+ #ua { font-family: ui-monospace, monospace; font-size: 11px; }
+</style>
+<h1>svgwg#1232 f: markers, viewBox and preserveAspectRatio, and object-* on marker</h1>
+<p id="ua"></p>
+<p id="status">running...</p>
+<p>Image 120 x 100, marker vertex at (40, 40), shown at twice the size. Blue: what the marker clip shows. Lime: the viewBox square 0 0 10 10.</p>
+<table id="out">
+ <thead><tr><th>case</th><th>marker markup</th><th>drawn (pixels read from this canvas)</th><th>clip box</th><th>lime box</th><th>expected (before the run)</th><th>match</th></tr></thead>
+ <tbody></tbody>
+</table>
+<h2>JSON payload</h2>
+<pre id="json">running...</pre>
+<script>
+const BASE = { none: { clip: [40,40,80,60], lime: [40,40,50,50] },
+               meet: { clip: [30,40,70,60], lime: [40,40,60,60] },
+               parnone: { clip: [40,40,80,60], lime: [40,40,80,60] } };
+// attrs: extra attributes on <marker>; style: author CSS on the marker; child: an animation element.
+const CASES = [
+  { group: 'Controls' },
+  { id: 'ctl_same_a', attrs: '', expect: BASE.none, note: 'no viewBox' },
+  { id: 'ctl_same_b', attrs: '', expect: BASE.none, note: 'no viewBox, drawn again: must match ctl_same_a' },
+  { group: 'Today: viewBox and preserveAspectRatio on marker' },
+  { id: 'no_viewbox', attrs: '', expect: BASE.none, note: 'content in marker units, no fitting' },
+  { id: 'viewbox_meet', attrs: 'viewBox="0 0 10 10"', expect: BASE.meet, note: 'default xMidYMid meet: scale 2' },
+  { id: 'viewbox_par_none', attrs: 'viewBox="0 0 10 10" preserveAspectRatio="none"', expect: BASE.parnone, note: 'scale 4 x 2' },
+  { id: 'viewbox_xminymin', attrs: 'viewBox="0 0 10 10" preserveAspectRatio="xMinYMin meet"', expect: { clip: [40,40,80,60], lime: [40,40,60,60] }, note: 'scale 2, no offset' },
+  { id: 'viewbox_xmaxymax', attrs: 'viewBox="0 0 10 10" preserveAspectRatio="xMaxYMax meet"', expect: { clip: [20,40,60,60], lime: [40,40,60,60] }, note: 'scale 2, 20 px offset' },
+  { id: 'viewbox_slice', attrs: 'viewBox="0 0 10 10" preserveAspectRatio="xMidYMid slice"', expect: { clip: [40,50,80,70], lime: [40,50,80,70] }, note: 'scale 4, -10 px offset' },
+  { group: 'object-* set by author CSS on marker (expected today: no effect)' },
+  { id: 'css_object_fit_none', attrs: 'viewBox="0 0 10 10"', style: 'object-fit: none', expect: BASE.meet, note: 'base: viewbox_meet' },
+  { id: 'css_object_position', attrs: 'viewBox="0 0 10 10"', style: 'object-position: 0 0', expect: BASE.meet, note: 'base: viewbox_meet' },
+  { id: 'css_object_view_box_on_viewbox', attrs: 'viewBox="0 0 10 10"', style: 'object-view-box: inset(0 50% 50% 0)', expect: BASE.meet, note: 'base: viewbox_meet' },
+  { id: 'css_object_view_box_no_viewbox', attrs: '', style: 'object-view-box: xywh(0 0 10 10)', expect: BASE.none, note: 'base: no_viewbox' },
+  { id: 'css_object_fit_fill_no_viewbox', attrs: '', style: 'object-fit: fill', expect: BASE.none, note: 'base: no_viewbox' },
+  { id: 'css_object_fit_contain_on_par_none', attrs: 'viewBox="0 0 10 10" preserveAspectRatio="none"', style: 'object-fit: contain', expect: BASE.parnone, note: 'base: viewbox_par_none' },
+  { group: 'SMIL <set> on marker' },
+  { id: 'smil_set_viewbox', attrs: 'viewBox="0 0 10 10"', child: '<set attributeName="viewBox" to="0 0 20 20"/>', expect: { clip: [30,40,70,60], lime: [40,40,50,50] }, note: 'animated viewBox 0 0 20 20: scale 1, 10 px to the left' },
+  { id: 'smil_set_par', attrs: 'viewBox="0 0 10 10"', child: '<set attributeName="preserveAspectRatio" to="none"/>', expect: BASE.parnone, note: 'animated to none' },
+  { id: 'smil_set_viewbox_from_none', attrs: '', child: '<set attributeName="viewBox" to="0 0 10 10"/>', expect: BASE.meet, note: 'no viewBox in markup, one set by animation' },
+];
+
+// The marker markup shown beside each case is the one drawn.
+const markerMarkup = (c) =>
+  '<marker id="m" markerUnits="userSpaceOnUse" markerWidth="40" markerHeight="20" refX="0" refY="0" overflow="hidden"' +
+  (c.attrs ? ' ' + c.attrs : '') + (c.style ? ' style="' + c.style + '"' : '') + '>\n' +
+  '  <rect x="-1000" y="-1000" width="2000" height="2000" fill="blue"/>\n' +
+  '  <rect width="10" height="10" fill="lime"/>' + (c.child ? '\n  ' + c.child : '') + '\n</marker>';
+const documentOf = (c) =>
+  '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="100" viewBox="0 0 120 100">' +
+  '<rect width="120" height="100" fill="white"/>' + markerMarkup(c) +
+  '<line x1="40" y1="40" x2="100" y2="90" stroke="none" marker-start="url(#m)"/></svg>';
+
+function boxes(ctx) {
+  const d = ctx.getImageData(0, 0, 120, 100).data;
+  const clip = [Infinity, Infinity, -Infinity, -Infinity], lime = clip.slice();
+  const grow = (b, x, y) => { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x + 1); b[3] = Math.max(b[3], y + 1); };
+  for (let y = 0; y < 100; y++) for (let x = 0; x < 120; x++) {
+    const i = (y * 120 + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2];
+    const isLime = g > 200 && r < 80 && b < 80, isBlue = b > 200 && r < 80 && g < 80;
+    if (isLime) grow(lime, x, y);
+    if (isLime || isBlue) grow(clip, x, y);
+  }
+  const fix = (b) => b[0] === Infinity ? null : b;
+  return { clip: fix(clip), lime: fix(lime) };
+}
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+async function draw(c) {
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(documentOf(c));
+  await img.decode();
+  const canvas = document.createElement('canvas'); canvas.width = 120; canvas.height = 100;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, 120, 100);
+  return { canvas, ...boxes(ctx) };
+}
+
+(async () => {
+  document.getElementById('ua').textContent = 'User agent: ' + navigator.userAgent;
+  const tbody = document.querySelector('#out tbody');
+  const rows = [];
+  for (const c of CASES) {
+    const tr = document.createElement('tr');
+    if (c.group) { tr.innerHTML = '<td class="g" colspan="7">' + esc(c.group) + '</td>'; tbody.appendChild(tr); continue; }
+    let r;
+    try { r = await draw(c); } catch (e) { r = { error: String(e) }; }
+    const match = !r.error && same(r.clip, c.expect.clip) && same(r.lime, c.expect.lime);
+    tr.innerHTML = '<td><code>' + esc(c.id) + '</code><br><small>' + esc(c.note) + '</small></td><td><pre>' + esc(markerMarkup(c)) + '</pre></td><td></td><td>' +
+      esc(r.error || JSON.stringify(r.clip)) + '</td><td>' + esc(r.error ? '' : JSON.stringify(r.lime)) + '</td><td>clip ' + esc(JSON.stringify(c.expect.clip)) +
+      '<br>lime ' + esc(JSON.stringify(c.expect.lime)) + '</td><td class="' + (match ? 'ok' : 'no') + '">' + (match ? 'yes' : 'NO') + '</td>';
+    if (r.canvas) tr.children[2].appendChild(r.canvas);
+    tbody.appendChild(tr);
+    rows.push({ id: c.id, marker: markerMarkup(c), clip: r.clip || null, lime: r.lime || null, error: r.error || null,
+                expected_clip: c.expect.clip, expected_lime: c.expect.lime, matches_expected: match });
+  }
+  const by = Object.fromEntries(rows.map((r) => [r.id, r]));
+  const controls = {
+    ctl_differ: !same(by.no_viewbox.lime, by.viewbox_meet.lime),
+    ctl_same: same(by.ctl_same_a.clip, by.ctl_same_b.clip) && same(by.ctl_same_a.lime, by.ctl_same_b.lime) && by.ctl_same_a.lime !== null,
+  };
+  const controlsPassed = Object.values(controls).every(Boolean);
+  const ua = navigator.userAgent;
+  const engineHint = /Firefox\//.test(ua) ? 'gecko' : /Chrome\/|Chromium\//.test(ua) ? 'blink' : /AppleWebKit/.test(ua) ? 'webkit' : 'unknown';
+  document.getElementById('json').textContent = JSON.stringify({
+    probe: 'probe-1232-f-markers', issue: 'https://github.com/w3c/svgwg/issues/1232',
+    user_agent: ua, engine_hint: engineHint, character_set: document.characterSet,
+    controls, controls_passed: controlsPassed,
+    note: 'Each case is drawn as an SVG image into a 120 x 100 canvas. clip: box of blue and lime pixels; lime: box of lime pixels; [x0, y0, x1, y1).',
+    rows
+  }, null, 1).replace(/[\u007f-\uffff]/g, (ch) => '\\u' + ch.charCodeAt(0).toString(16).padStart(4, '0'));
+  document.getElementById('status').textContent = 'done. controls ' + (controlsPassed ? 'passed' : 'FAILED') + '. ' +
+    rows.filter((r) => !r.matches_expected).length + ' rows differ from the expected boxes.';
+})();
+</script>
+
+<script>
+// ---------------------------------------------------------------------------
+// Payload buttons. CANONICAL SOURCE: templates/probe-payload-buttons.html
+//
+// Do NOT hand-edit this block inside a probe. Edit the canonical file and run
+//     python3 tools/sync-probe-buttons.py --apply
+// which rewrites this block in templates/probe-template.html and in every
+// attributes/**/examples/probe-*.html, dom/**, elements/**. Before this tool
+// existed the 38 probes carried 9 different variants of it.
+//
+// Self-contained on purpose: it finds the payload <pre> itself (by #json, else
+// the last <pre> on the page), so it works with every probe style without
+// touching the probe's own logic.
+//
+// Two buttons:
+//   Copy JSON payload: clipboard, for pasting into a conversation or an editor.
+//   Download JSON: writes a correctly-named file where the browser supports
+//     it. MiniBrowser had no download UI until Karl added one on 2026-08-16;
+//     older builds render the blob instead of saving it, and Copy is the
+//     route there.
+//
+// Prefer the download where it works, because a saved file can be read selectively
+// and a pasted one cannot. But the Copy path is now safe too: probes render their
+// payload as ASCII-only JSON (\uXXXX escapes), so a clipboard-and-editor round trip
+// cannot change a byte. That mattered on 2026-08-15, when pasting a payload into a
+// text file re-encoded an em dash in a verdict key and made the row look missing.
+//
+// The downloaded bytes are IDENTICAL to what the page displays. Nothing is
+// injected at save time, so a pasted payload and a saved payload are the same
+// artifact; the run date lives in the filename instead.
+// ---------------------------------------------------------------------------
+(function () {
+  const pre = document.getElementById('json')
+    || [...document.querySelectorAll('pre')].pop();
+  if (!pre) return;
+
+  const bar = document.createElement('p');
+  bar.style.cssText = 'display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:.5rem 0';
+
+  const mkBtn = (label) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.style.cssText = 'font:inherit;padding:.3rem .8rem;cursor:pointer';
+    return b;
+  };
+  const copyBtn = mkBtn('Copy JSON payload');
+  const dlBtn = mkBtn('Download JSON');
+
+  const state = document.createElement('span');
+  state.setAttribute('role', 'status');
+  state.setAttribute('aria-live', 'polite');
+  state.style.cssText = 'font-size:12px;font-weight:700';
+
+  bar.append(copyBtn, dlBtn, state);
+  pre.parentNode.insertBefore(bar, pre);
+
+  const say = (msg, ok) => {
+    state.textContent = msg;
+    state.style.color = ok ? '#060' : '#a00';
+  };
+
+  // Refuse to hand over a payload the probe has not finished writing.
+  const payloadText = () => {
+    const text = pre.textContent.trim();
+    return (!text || text === '…') ? null : text;
+  };
+
+  // Browser + version for the filename. Order matters: Edge's UA contains
+  // "Chrome", and Chrome's contains "Safari", so the specific tests come first.
+  const browserTag = (ua, hint) => {
+    let m;
+    if ((m = /Firefox\/([\d.]+)/.exec(ua))) return 'firefox-' + m[1];
+    if ((m = /Edg\/([\d.]+)/.exec(ua))) return 'edge-' + m[1];
+    if ((m = /(?:Chrome|Chromium)\/([\d.]+)/.exec(ua))) return 'chrome-' + m[1];
+    if ((m = /Version\/([\d.]+)[^)]*Safari/.exec(ua))) return 'safari-' + m[1];
+    if (/AppleWebKit/.test(ua)) return 'webkit-unknown-version';
+    return (hint || 'unknown') + '-unknown-version';
+  };
+
+  const slug = (s) => String(s).replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
+
+  // run-<date>-<browser>-<version>-<probe>.json, matching the naming already
+  // used under <family>/reports/.
+  const suggestedFilename = (text) => {
+    let probe = '', ua = navigator.userAgent, hint = '';
+    try {
+      const p = JSON.parse(text);
+      probe = p.probe || '';
+      ua = p.user_agent || ua;
+      hint = p.engine_hint || '';
+    } catch (e) {
+      // A payload that is not valid JSON is worth saving anyway, so fall back to
+      // the document title so the file is still identifiable.
+      probe = (document.title || 'probe').toLowerCase();
+    }
+    if (!probe) probe = (document.title || 'probe').toLowerCase();
+    const d = new Date();
+    const date = [d.getFullYear(),
+                  String(d.getMonth() + 1).padStart(2, '0'),
+                  String(d.getDate()).padStart(2, '0')].join('-');
+    return ['run', date, browserTag(ua, hint), slug(probe)].join('-') + '.json';
+  };
+
+  copyBtn.addEventListener('click', async () => {
+    const text = payloadText();
+    if (!text) { say('the probe has not finished yet. Wait for "done"', false); return; }
+
+    // The async Clipboard API is frequently unavailable on file:// pages, so
+    // fall back to execCommand, and then to simply leaving the payload
+    // selected so ⌘C works.
+    try {
+      await navigator.clipboard.writeText(text);
+      say('copied ' + text.length.toLocaleString() + ' characters', true);
+      return;
+    } catch (e) { /* fall through to the selection path */ }
+
+    const range = document.createRange();
+    range.selectNodeContents(pre);
+    const sel = getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    say(ok ? 'copied ' + text.length.toLocaleString() + ' characters (fallback)'
+           : 'clipboard blocked. The payload is selected, press ⌘C', ok);
+  });
+
+  dlBtn.addEventListener('click', () => {
+    const text = payloadText();
+    if (!text) { say('the probe has not finished yet. Wait for "done"', false); return; }
+
+    const name = suggestedFilename(text);
+    try {
+      const blob = new Blob([text], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      // Revoke on a timer rather than immediately: some engines have not
+      // finished reading the blob when click() returns.
+      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 10000);
+      // NOT "saved". Nothing here can tell whether a file was actually written:
+      // `'download' in HTMLAnchorElement.prototype` is true even in a browser with
+      // no download UI at all, so there is no feature test to run. MiniBrowser is
+      // exactly that case: the click renders the blob instead of saving it, and
+      // this used to claim success anyway (2026-08-15). Say what was attempted and
+      // let the person looking at their Downloads folder be the judge.
+      say('requested ' + name + '. If nothing appears in Downloads this browser has no '
+          + 'download UI: use Copy instead, the payload is ASCII-only so it survives any '
+          + 'editor', true);
+    } catch (e) {
+      say('download blocked (' + e.name + '). Use Copy instead', false);
+    }
+  });
+})();
+</script>
+</html>
