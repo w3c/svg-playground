@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Probe: radialGradient focal point when fx or fy is missing or invalid (svgwg#1054)</title>
+<link rel="help" href="https://w3c.github.io/svgwg/svg2-draft/pservers.html#RadialGradientElementFXAttribute">
+<link rel="help" href="https://w3c.github.io/svgwg/svg2-draft/pservers.html#PaintServerTemplates">
+<!--
+  Written 2026-12-10. Question: when fx (or fy) is missing or does not parse,
+  is the focal point drawn at cx (cy) or at 50%? And what does fx.baseVal read?
+
+  The texts:
+    SVG 1.1: "If attribute 'fx' is not specified, 'fx' will coincide with the
+      presentational value of 'cx' for the element whether the value for 'cx'
+      was inherited or not."
+      https://www.w3.org/TR/SVG11/pservers.html#RadialGradientElementFXAttribute
+    svgwg#1054, resolved 2026-01-29: "fx/fy will have default values of 50% if
+      not specified independent of the specified value of cx/cy." The issue
+      was about the DOM (SVGAnimatedLength initial value). Commit aaeec45a
+      (2026-02-04) then set the initial value to 50% AND removed the sentence
+      above, so SVG 2 today says the focal point is at 50% when fx is missing.
+    Attribute syntax: a value that fails to parse is "specified as the given
+      initial value" (50% for fx). svgwg#1228 (2026-12-08) makes an exception
+      on a gradient that uses a template: there it counts as not specified.
+
+  Derived from source (not run): WebKit, Blink and Gecko all draw the focal
+  point at cx when no fx is found on the gradient or its href chain
+  (SVGRadialGradientElement.cpp:174, svg_radial_gradient_element.cc:170,
+  SVGGradientFrame.cpp CreateGradient "If fx or fy are not set, use cx/cy
+  instead"). A value that does not parse counts as not set in WebKit
+  (hasParsableAttribute), Gecko (mIsBaseSet stays false) and Blink (since
+  a0625586db158, 2026-12-07, flag SvgLengthNegativeValueHandling stable).
+  Blink and Gecko start fx.baseVal at 50%.
+
+  How a row is read. Each case is drawn and compared with two or three
+  references that differ only in the focal point:
+    focal at cx         cx="0.3" fx="0.3"
+    focal at 50%        cx="0.3" fx="0.5"
+    focal at template   cx="0.3" fx="0.7"   (rows with href only)
+  (fy rows use cy the same way.) The canvas read says which reference matches
+  (no pixel more than TOLERANCE apart). The iframes show what a reftest sees,
+  with a difference view against each reference (black = same). s_ rows run
+  script, which an img does not, so they are eye only. The person answers
+  "Which difference is black?" with the candidate's name; the answer goes
+  into the payload as eye[id] = cx, 50%, 50%y, cy, template, none or unsure.
+
+  Controls: the references differ from each other (canvas); explicit fx="0.3"
+  classifies as cx and fx="0.5" as 50%; DOM: fx="70%" reads "70%".
+
+  Expected columns: "SVG 2 today" is the current text; "source" is the
+  prediction from the three engines' code. They disagree on purpose: the
+  probe is to find out which one the browsers follow.
+-->
+<style>
+ body { font: 13px/1.45 -apple-system, system-ui, sans-serif; margin: 1.5rem; }
+ table { border-collapse: collapse; margin: .6rem 0 1.2rem; font-size: 12px; }
+ th, td { border: 1px solid #bbb; padding: 4px 6px; text-align: left; vertical-align: top; }
+ th { background: #eee; position: sticky; top: 0; z-index: 1; }
+ pre { background: #f5f5f5; padding: .5rem; font-size: 10px; margin: 0; white-space: pre; max-width: 40rem; overflow: auto; }
+ iframe { width: 150px; height: 150px; border: 1px solid #999; display: block; background: white; }
+ figure { margin: 0 0 4px; font-size: 10px; }
+ .cands { display: flex; gap: 8px; }
+ .cand { border-left: 3px solid #ccc; padding-left: 6px; }
+ .pair { display: flex; gap: 4px; }
+ .diff { position: relative; width: 150px; height: 150px; background: black; filter: brightness(4); border: 1px solid #999; }
+ .diff iframe { position: absolute; left: 0; top: 0; border: 0; }
+ .diff iframe.top { mix-blend-mode: difference; }
+ .hit { color: #060; font-weight: 700; } .miss { color: #888; } .err { color: #a60; font-weight: 700; }
+ .pass { color: #060; font-weight: 700; } .fail { color: #a00; font-weight: 700; }
+ #ua { font-family: ui-monospace, monospace; font-size: 11px; }
+</style>
+
+<h1>radialGradient focal point with fx or fy missing or invalid (svgwg#1054)</h1>
+<p id="ua"></p>
+<p id="status">running...</p>
+
+<h2>Rendering</h2>
+<p><strong>How to answer a row:</strong> each candidate shows its reference and a difference square (test over reference). The black difference square tells where the test's focal point is. Pick that candidate in "Which difference is black?".</p>
+<table id="render">
+ <thead><tr><th>case</th><th>test (iframe)</th><th>candidates: reference, then difference x4 (black = same)</th><th>Which difference is black?</th><th>canvas: matches</th><th>SVG 2 today</th><th>SVG 1.1</th><th>source (3 engines)</th><th>test file</th></tr></thead>
+ <tbody></tbody>
+</table>
+
+<h2>DOM</h2>
+<table id="dom">
+ <thead><tr><th>case</th><th>read</th><th>expected (#1054 resolution)</th><th>result</th><th>code</th></tr></thead>
+ <tbody></tbody>
+</table>
+
+<h2>JSON payload</h2>
+<pre id="json">running...</pre>
+
+<script>
+const TOLERANCE = 4;
+const STOPS = '    <stop offset="0" stop-color="gold"/>\n    <stop offset="1" stop-color="navy"/>\n';
+
+// Every file is a 200 by 200 svg; tests paint red under the gradient.
+function svgFile(body, script) {
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200">\n' +
+    '  <rect width="200" height="200" fill="red"/>\n' + body +
+    '  <rect width="200" height="200" fill="url(#g)"/>\n' +
+    (script ? '  <script><![CDATA[\n    ' + script + '\n  ]]><\/script>\n' : '') + '</svg>\n';
+}
+const grad = (attrs) => '  <radialGradient id="g"' + attrs + '>\n' + STOPS + '  </radialGradient>\n';
+const tpl = (aAttrs, gAttrs) => '  <radialGradient id="a"' + aAttrs + '>\n' + STOPS + '  </radialGradient>\n  <radialGradient id="g" href="#a"' + gAttrs + '/>\n';
+
+const REFS = {
+  cx: svgFile(grad(' cx="0.3" fx="0.3"')),
+  '50%': svgFile(grad(' cx="0.3" fx="0.5"')),
+  template: svgFile(grad(' cx="0.3" fx="0.7"')),
+  cy: svgFile(grad(' cy="0.3" fy="0.3"')),
+  '50%y': svgFile(grad(' cy="0.3" fy="0.5"')),
+};
+const X2 = ['cx', '50%'], X3 = ['cx', '50%', 'template'], Y2 = ['cy', '50%y'];
+
+const C = (id, file, cands, svg2, svg11, source, extra) => Object.assign({ id, file, cands, svg2, svg11, source }, extra || {});
+const CASES = [
+  C('ctl_explicit_cx', svgFile(grad(' cx="0.3" fx="0.3"')), X2, 'cx', 'cx', 'cx', { control: true }),
+  C('ctl_explicit_50', svgFile(grad(' cx="0.3" fx="0.5"')), X2, '50%', '50%', '50%', { control: true }),
+
+  C('f_missing_fx', svgFile(grad(' cx="0.3"')), X2, '50% (initial value, no cx rule since aaeec45a)', 'cx', 'cx'),
+  C('f_invalid_fx', svgFile(grad(' cx="0.3" fx="foo"')), X2, '50% (fails to parse, so initial value)', 'cx? (1.1: in error)', 'cx'),
+  C('f_empty_fx', svgFile(grad(' cx="0.3" fx=""')), X2, '50% (fails to parse, so initial value)', 'cx? (1.1: in error)', 'cx'),
+  C('f_missing_fy', svgFile(grad(' cy="0.3"')), Y2, '50%', 'cy', 'cy'),
+  C('f_invalid_fy', svgFile(grad(' cy="0.3" fy="foo"')), Y2, '50%', 'cy? (1.1: in error)', 'cy'),
+
+  C('f_tpl_fx', svgFile(tpl(' fx="0.7"', ' cx="0.3"')), X3, 'template', 'template', 'template'),
+  C('f_tpl_cx_only', svgFile(tpl(' cx="0.3"', '')), X2, '50%', 'cx (inherited cx)', 'cx (cx from the template)'),
+  C('f_tpl_cx_own_cx', svgFile(tpl(' cx="0.7"', ' cx="0.3"')), X3, '50%', 'cx (own cx)', 'cx (own cx, resolved after the chain)'),
+  C('f_tpl_invalid_fx', svgFile(tpl(' fx="0.7"', ' cx="0.3" fx="foo"')), X3, 'template (#1228 exception)', 'in error', 'template'),
+
+  C('s_remove_fx', svgFile(grad(' cx="0.3" fx="0.7"'), 'document.getElementById("g").removeAttribute("fx");'), X3, '50%', 'cx', 'cx', { script: true }),
+  C('s_setattr_invalid_fx', svgFile(grad(' cx="0.3" fx="0.7"'), 'document.getElementById("g").setAttribute("fx", "foo");'), X3, '50%', 'in error', 'cx', { script: true }),
+];
+
+// ------------------------------------------------------------- rendering
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const blobURL = (text) => URL.createObjectURL(new Blob([text], { type: 'image/svg+xml' }));
+async function pixels(text) {
+  const img = new Image();
+  const ok = await new Promise((r) => { img.onload = () => r(true); img.onerror = () => r(false); img.src = blobURL(text); });
+  if (!ok) return { error: 'load failed' };
+  await sleep(50);
+  const c = document.createElement('canvas'); c.width = c.height = 200;
+  const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, 200, 200);
+  try { return { data: ctx.getImageData(0, 0, 200, 200).data }; } catch (e) { return { error: 'cannot read pixels (' + e.name + ')' }; }
+}
+function differing(a, b) {
+  let n = 0, max = 0;
+  for (let i = 0; i < a.length; i += 4) {
+    let d = 0; for (let k = 0; k < 4; k++) d = Math.max(d, Math.abs(a[i + k] - b[i + k]));
+    if (d > max) max = d; if (d > TOLERANCE) n++;
+  }
+  return { px: n, max };
+}
+const at = (d, x, y) => { const i = (y * 200 + x) * 4; return [d[i], d[i + 1], d[i + 2]].join(','); };
+function frame(text, label) {
+  const f = document.createElement('figure'); const i = document.createElement('iframe');
+  i.src = blobURL(text); i.setAttribute('scrolling', 'no');
+  f.append(i, document.createTextNode(label)); return f;
+}
+function diffView(test, ref) {
+  const f = document.createElement('figure'); const box = document.createElement('div'); box.className = 'diff';
+  for (const [text, cls] of [[ref, 'bottom'], [test, 'top']]) {
+    const i = document.createElement('iframe'); i.src = blobURL(text); i.className = cls; i.setAttribute('scrolling', 'no'); box.append(i);
+  }
+  f.append(box, document.createTextNode('difference')); return f;
+}
+// The same words in the candidate titles and in the dropdown.
+const label = (k) => k === 'template' ? 'focal at template (fx 0.7)' : 'focal at ' + (k === '50%y' ? '50%' : k);
+const pre = (t) => { const p = document.createElement('pre'); p.textContent = t; return p; };
+
+const refPixels = {};
+const renderRes = {};
+const eye = {};
+const refDistinct = {};
+
+async function runRender() {
+  for (const [k, v] of Object.entries(REFS)) refPixels[k] = await pixels(v);
+  for (const [a, b] of [['cx', '50%'], ['cx', 'template'], ['50%', 'template'], ['cy', '50%y']])
+    refDistinct[a + ' vs ' + b] = !refPixels[a].error && !refPixels[b].error && differing(refPixels[a].data, refPixels[b].data).px > 0;
+
+  const tbody = document.querySelector('#render tbody');
+  for (const c of CASES) {
+    const tr = tbody.insertRow();
+    tr.insertCell().innerHTML = '<code>' + c.id + '</code>' + (c.control ? '<br>control' : '') + (c.script ? '<br>script: eyes only' : '');
+    tr.insertCell().append(frame(c.file, 'test'));
+    const candCell = tr.insertCell(); const wrap = document.createElement('div'); wrap.className = 'cands';
+    for (const k of c.cands) {
+      const d = document.createElement('div'); d.className = 'cand';
+      const title = document.createElement('div'); title.textContent = label(k); title.style.fontWeight = '700';
+      const pair = document.createElement('div'); pair.className = 'pair';
+      pair.append(frame(REFS[k], 'reference'), diffView(c.file, REFS[k]));
+      d.append(title, pair); wrap.append(d);
+    }
+    candCell.append(wrap);
+    const sel = document.createElement('select');
+    for (const [v, t] of [['', 'choose...']].concat(c.cands.map(k => [k, label(k)])).concat([['none', 'no difference is black'], ['unsure', 'cannot tell']])) {
+      const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o);
+    }
+    sel.addEventListener('change', () => { if (sel.value) eye[c.id] = sel.value; else delete eye[c.id]; publish(); });
+    tr.insertCell().append(sel);
+    const row = { candidates: c.cands, svg2_today: c.svg2, svg11: c.svg11, source: c.source, control: !!c.control, script: !!c.script };
+    const cv = tr.insertCell();
+    if (c.script) { cv.textContent = 'n/a (an img does not run script)'; }
+    else {
+      const t = await pixels(c.file);
+      if (t.error) { row.error = t.error; cv.innerHTML = '<span class="err">' + t.error + '</span>'; }
+      else {
+        row.compare = {};
+        for (const k of c.cands) row.compare[k] = differing(t.data, refPixels[k].data);
+        row.matches = c.cands.filter(k => row.compare[k].px === 0);
+        row.result = row.matches.length === 1 ? row.matches[0] : row.matches.length ? 'ambiguous' : 'none';
+        row.test_centre = at(t.data, 100, 100); row.test_x40 = at(t.data, 40, 100); row.test_y40 = at(t.data, 100, 40);
+        cv.innerHTML = '<span class="' + (row.result === 'none' ? 'miss' : 'hit') + '">' + row.result + '</span><br>' +
+          c.cands.map(k => k + ': ' + row.compare[k].px + ' px, max ' + row.compare[k].max).join('<br>') +
+          '<br>centre ' + row.test_centre;
+      }
+    }
+    tr.insertCell().textContent = c.svg2;
+    tr.insertCell().textContent = c.svg11;
+    tr.insertCell().textContent = c.source;
+    tr.insertCell().append(pre(c.file));
+    renderRes[c.id] = row;
+  }
+}
+
+// ------------------------------------------------------------- DOM
+function create(attributes) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'radialGradient');
+  for (const [name, value] of Object.entries(attributes || {})) g.setAttribute(name, value);
+  svg.appendChild(g); document.body.appendChild(svg);
+  return g;
+}
+const read = (f) => { try { return f(); } catch (e) { return 'threw ' + e.name; } };
+const DOM = [
+  ['ctl_fx_explicit', () => { const g = create({ cx: '30%', fx: '70%' }); const v = read(() => g.fx.baseVal.valueAsString); g.parentNode.remove(); return v; }, '70%'],
+  ['d_fx_fresh', () => { const g = create(); const v = read(() => g.fx.baseVal.valueAsString); g.parentNode.remove(); return v; }, '50%'],
+  ['d_fx_with_cx', () => { const g = create({ cx: '30%' }); const v = read(() => g.fx.baseVal.valueAsString); g.parentNode.remove(); return v; }, '50%'],
+  ['d_fx_animval_with_cx', () => { const g = create({ cx: '30%' }); const v = read(() => g.fx.animVal.valueAsString); g.parentNode.remove(); return v; }, '50%'],
+  ['d_fx_invalid_with_cx', () => { const g = create({ cx: '30%', fx: 'foo' }); const v = read(() => g.fx.baseVal.valueAsString); g.parentNode.remove(); return v; }, '50%'],
+  ['d_fx_removed_with_cx', () => { const g = create({ cx: '30%', fx: '70%' }); g.removeAttribute('fx'); const v = read(() => g.fx.baseVal.valueAsString); g.parentNode.remove(); return v; }, '50%'],
+  ['d_fy_with_cy', () => { const g = create({ cy: '30%' }); const v = read(() => g.fy.baseVal.valueAsString); g.parentNode.remove(); return v; }, '50%'],
+];
+const domRes = {};
+function runDom() {
+  const tbody = document.querySelector('#dom tbody');
+  for (const [id, f, expected] of DOM) {
+    const got = f();
+    domRes[id] = { read: got, expected, pass: got === expected };
+    const tr = tbody.insertRow();
+    tr.insertCell().innerHTML = '<code>' + id + '</code>' + (id.startsWith('ctl') ? '<br>control' : '');
+    tr.insertCell().textContent = String(got);
+    tr.insertCell().textContent = expected;
+    tr.insertCell().innerHTML = '<span class="' + (got === expected ? 'pass' : 'fail') + '">' + (got === expected ? 'pass' : 'fail') + '</span>';
+    tr.insertCell().append(pre(String(f).replace(/\s*g\.parentNode\.remove\(\);/, '').replace(/\s+/g, ' ')));
+  }
+}
+
+// ------------------------------------------------------------- payload
+let done = false;
+function publish() {
+  if (!done) return;
+  const r = renderRes;
+  const controls = Object.assign({}, Object.fromEntries(Object.entries(refDistinct).map(([k, v]) => ['refs_differ ' + k, v])), {
+    explicit_cx_is_cx: r.ctl_explicit_cx.result === 'cx',
+    explicit_50_is_50: r.ctl_explicit_50.result === '50%',
+    dom_explicit: domRes.ctl_fx_explicit.pass,
+  });
+  const checked = Object.keys(eye).filter(k => r[k] && r[k].result && r[k].candidates.includes(eye[k]));
+  const ua = navigator.userAgent;
+  const payload = {
+    probe: 'probe-1054-fx-focal-fallback',
+    issue: 'https://github.com/w3c/svgwg/issues/1054',
+    user_agent: ua,
+    engine_hint: /Firefox\//.test(ua) ? 'gecko' : /(Chrome|Chromium)\//.test(ua) ? 'blink' : /AppleWebKit/.test(ua) ? 'webkit' : 'unknown',
+    character_set: document.characterSet,
+    controls_passed: Object.values(controls).every(Boolean),
+    controls, tolerance: TOLERANCE, eye,
+    screen_agrees_with_canvas: checked.length === 0 ? 'not-checked' : checked.every(k => eye[k] === r[k].result),
+    screen_rows_checked: checked.length,
+    note: 'result names the reference the case matches: cx (focal at cx 0.3), 50% (focal at 0.5), template (focal at 0.7), none, ambiguous. s_ rows: eye only.',
+    render: r, dom: domRes,
+  };
+  document.getElementById('json').textContent = JSON.stringify(payload, null, 1)
+    .replace(/[\u007f-\uffff]/g, (ch) => '\\u' + ch.charCodeAt(0).toString(16).padStart(4, '0'));
+}
+
+document.getElementById('ua').textContent = 'User agent: ' + navigator.userAgent;
+(async () => {
+  await runRender();
+  runDom();
+  done = true; publish();
+  const ok = JSON.parse(document.getElementById('json').textContent).controls_passed;
+  document.getElementById('status').textContent = 'done. controls ' + (ok ? 'passed' : 'FAILED') + '. On each row, pick the candidate whose difference square is black, then Download JSON.';
+})();
+</script>
+<script>
+// ---------------------------------------------------------------------------
+// Payload buttons. CANONICAL SOURCE: templates/probe-payload-buttons.html
+//
+// Do NOT hand-edit this block inside a probe. Edit the canonical file and run
+//     python3 tools/sync-probe-buttons.py --apply
+// which rewrites this block in templates/probe-template.html and in every
+// attributes/**/examples/probe-*.html, dom/**, elements/**. Before this tool
+// existed the 38 probes carried 9 different variants of it.
+//
+// Self-contained on purpose: it finds the payload <pre> itself (by #json, else
+// the last <pre> on the page), so it works with every probe style without
+// touching the probe's own logic.
+//
+// Two buttons:
+//   Copy JSON payload: clipboard, for pasting into a conversation or an editor.
+//   Download JSON: writes a correctly-named file where the browser supports
+//     it. MiniBrowser had no download UI until Karl added one on 2026-08-16;
+//     older builds render the blob instead of saving it, and Copy is the
+//     route there.
+//
+// Prefer the download where it works, because a saved file can be read selectively
+// and a pasted one cannot. But the Copy path is now safe too: probes render their
+// payload as ASCII-only JSON (\uXXXX escapes), so a clipboard-and-editor round trip
+// cannot change a byte. That mattered on 2026-08-15, when pasting a payload into a
+// text file re-encoded an em dash in a verdict key and made the row look missing.
+//
+// The downloaded bytes are IDENTICAL to what the page displays. Nothing is
+// injected at save time, so a pasted payload and a saved payload are the same
+// artifact; the run date lives in the filename instead.
+// ---------------------------------------------------------------------------
+(function () {
+  const pre = document.getElementById('json')
+    || [...document.querySelectorAll('pre')].pop();
+  if (!pre) return;
+
+  const bar = document.createElement('p');
+  bar.style.cssText = 'display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:.5rem 0';
+
+  const mkBtn = (label) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.style.cssText = 'font:inherit;padding:.3rem .8rem;cursor:pointer';
+    return b;
+  };
+  const copyBtn = mkBtn('Copy JSON payload');
+  const dlBtn = mkBtn('Download JSON');
+
+  const state = document.createElement('span');
+  state.setAttribute('role', 'status');
+  state.setAttribute('aria-live', 'polite');
+  state.style.cssText = 'font-size:12px;font-weight:700';
+
+  bar.append(copyBtn, dlBtn, state);
+  pre.parentNode.insertBefore(bar, pre);
+
+  const say = (msg, ok) => {
+    state.textContent = msg;
+    state.style.color = ok ? '#060' : '#a00';
+  };
+
+  // Refuse to hand over a payload the probe has not finished writing.
+  const payloadText = () => {
+    const text = pre.textContent.trim();
+    return (!text || text === '…') ? null : text;
+  };
+
+  // Browser + version for the filename. Order matters: Edge's UA contains
+  // "Chrome", and Chrome's contains "Safari", so the specific tests come first.
+  const browserTag = (ua, hint) => {
+    let m;
+    if ((m = /Firefox\/([\d.]+)/.exec(ua))) return 'firefox-' + m[1];
+    if ((m = /Edg\/([\d.]+)/.exec(ua))) return 'edge-' + m[1];
+    if ((m = /(?:Chrome|Chromium)\/([\d.]+)/.exec(ua))) return 'chrome-' + m[1];
+    if ((m = /Version\/([\d.]+)[^)]*Safari/.exec(ua))) return 'safari-' + m[1];
+    if (/AppleWebKit/.test(ua)) return 'webkit-unknown-version';
+    return (hint || 'unknown') + '-unknown-version';
+  };
+
+  const slug = (s) => String(s).replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
+
+  // run-<date>-<browser>-<version>-<probe>.json, matching the naming already
+  // used under <family>/reports/.
+  const suggestedFilename = (text) => {
+    let probe = '', ua = navigator.userAgent, hint = '';
+    try {
+      const p = JSON.parse(text);
+      probe = p.probe || '';
+      ua = p.user_agent || ua;
+      hint = p.engine_hint || '';
+    } catch (e) {
+      // A payload that is not valid JSON is worth saving anyway, so fall back to
+      // the document title so the file is still identifiable.
+      probe = (document.title || 'probe').toLowerCase();
+    }
+    if (!probe) probe = (document.title || 'probe').toLowerCase();
+    const d = new Date();
+    const date = [d.getFullYear(),
+                  String(d.getMonth() + 1).padStart(2, '0'),
+                  String(d.getDate()).padStart(2, '0')].join('-');
+    return ['run', date, browserTag(ua, hint), slug(probe)].join('-') + '.json';
+  };
+
+  copyBtn.addEventListener('click', async () => {
+    const text = payloadText();
+    if (!text) { say('the probe has not finished yet. Wait for "done"', false); return; }
+
+    // The async Clipboard API is frequently unavailable on file:// pages, so
+    // fall back to execCommand, and then to simply leaving the payload
+    // selected so ⌘C works.
+    try {
+      await navigator.clipboard.writeText(text);
+      say('copied ' + text.length.toLocaleString() + ' characters', true);
+      return;
+    } catch (e) { /* fall through to the selection path */ }
+
+    const range = document.createRange();
+    range.selectNodeContents(pre);
+    const sel = getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    say(ok ? 'copied ' + text.length.toLocaleString() + ' characters (fallback)'
+           : 'clipboard blocked. The payload is selected, press ⌘C', ok);
+  });
+
+  dlBtn.addEventListener('click', () => {
+    const text = payloadText();
+    if (!text) { say('the probe has not finished yet. Wait for "done"', false); return; }
+
+    const name = suggestedFilename(text);
+    try {
+      const blob = new Blob([text], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      // Revoke on a timer rather than immediately: some engines have not
+      // finished reading the blob when click() returns.
+      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 10000);
+      // NOT "saved". Nothing here can tell whether a file was actually written:
+      // `'download' in HTMLAnchorElement.prototype` is true even in a browser with
+      // no download UI at all, so there is no feature test to run. MiniBrowser is
+      // exactly that case: the click renders the blob instead of saving it, and
+      // this used to claim success anyway (2026-08-15). Say what was attempted and
+      // let the person looking at their Downloads folder be the judge.
+      say('requested ' + name + '. If nothing appears in Downloads this browser has no '
+          + 'download UI: use Copy instead, the payload is ASCII-only so it survives any '
+          + 'editor', true);
+    } catch (e) {
+      say('download blocked (' + e.name + '). Use Copy instead', false);
+    }
+  });
+})();
+</script>
