@@ -1,0 +1,422 @@
+{
+ "probe": "probe-1054-fx-focal-fallback",
+ "issue": "https://github.com/w3c/svgwg/issues/1054",
+ "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.0.0 Safari/537.36",
+ "engine_hint": "blink",
+ "character_set": "UTF-8",
+ "controls_passed": true,
+ "controls": {
+  "refs_differ cx vs 50%": true,
+  "refs_differ cx vs template": true,
+  "refs_differ 50% vs template": true,
+  "refs_differ cy vs 50%y": true,
+  "explicit_cx_is_cx": true,
+  "explicit_50_is_50": true,
+  "dom_explicit": true
+ },
+ "tolerance": 4,
+ "eye": {
+  "ctl_explicit_cx": "cx",
+  "ctl_explicit_50": "50%",
+  "f_missing_fx": "cx",
+  "f_invalid_fx": "cx",
+  "f_empty_fx": "cx",
+  "f_missing_fy": "cy",
+  "f_invalid_fy": "cy",
+  "f_tpl_fx": "template",
+  "f_tpl_cx_only": "cx",
+  "f_tpl_cx_own_cx": "cx",
+  "f_tpl_invalid_fx": "template",
+  "s_remove_fx": "cx",
+  "s_setattr_invalid_fx": "cx"
+ },
+ "screen_agrees_with_canvas": true,
+ "screen_rows_checked": 11,
+ "note": "result names the reference the case matches: cx (focal at cx 0.3), 50% (focal at 0.5), template (focal at 0.7), none, ambiguous. s_ rows: eye only.",
+ "render": {
+  "ctl_explicit_cx": {
+   "candidates": [
+    "cx",
+    "50%"
+   ],
+   "svg2_today": "cx",
+   "svg11": "cx",
+   "source": "cx",
+   "control": true,
+   "script": false,
+   "compare": {
+    "cx": {
+     "px": 0,
+     "max": 0
+    },
+    "50%": {
+     "px": 21255,
+     "max": 101
+    }
+   },
+   "matches": [
+    "cx"
+   ],
+   "result": "cx",
+   "test_centre": "151,127,51",
+   "test_x40": "205,173,25",
+   "test_y40": "71,60,92"
+  },
+  "ctl_explicit_50": {
+   "candidates": [
+    "cx",
+    "50%"
+   ],
+   "svg2_today": "50%",
+   "svg11": "50%",
+   "source": "50%",
+   "control": true,
+   "script": false,
+   "compare": {
+    "cx": {
+     "px": 21255,
+     "max": 101
+    },
+    "50%": {
+     "px": 0,
+     "max": 0
+    }
+   },
+   "matches": [
+    "50%"
+   ],
+   "result": "50%",
+   "test_centre": "252,212,1",
+   "test_x40": "146,123,54",
+   "test_y40": "88,74,83"
+  },
+  "f_missing_fx": {
+   "candidates": [
+    "cx",
+    "50%"
+   ],
+   "svg2_today": "50% (initial value, no cx rule since aaeec45a)",
+   "svg11": "cx",
+   "source": "cx",
+   "control": false,
+   "script": false,
+   "compare": {
+    "cx": {
+     "px": 0,
+     "max": 0
+    },
+    "50%": {
+     "px": 21255,
+     "max": 101
+    }
+   },
+   "matches": [
+    "cx"
+   ],
+   "result": "cx",
+   "test_centre": "151,127,51",
+   "test_x40": "205,173,25",
+   "test_y40": "71,60,92"
+  },
+  "f_invalid_fx": {
+   "candidates": [
+    "cx",
+    "50%"
+   ],
+   "svg2_today": "50% (fails to parse, so initial value)",
+   "svg11": "cx? (1.1: in error)",
+   "source": "cx",
+   "control": false,
+   "script": false,
+   "compare": {
+    "cx": {
+     "px": 0,
+     "max": 0
+    },
+    "50%": {
+     "px": 21255,
+     "max": 101
+    }
+   },
+   "matches": [
+    "cx"
+   ],
+   "result": "cx",
+   "test_centre": "151,127,51",
+   "test_x40": "205,173,25",
+   "test_y40": "71,60,92"
+  },
+  "f_empty_fx": {
+   "candidates": [
+    "cx",
+    "50%"
+   ],
+   "svg2_today": "50% (fails to parse, so initial value)",
+   "svg11": "cx? (1.1: in error)",
+   "source": "cx",
+   "control": false,
+   "script": false,
+   "compare": {
+    "cx": {
+     "px": 0,
+     "max": 0
+    },
+    "50%": {
+     "px": 21255,
+     "max": 101
+    }
+   },
+   "matches": [
+    "cx"
+   ],
+   "result": "cx",
+   "test_centre": "151,127,51",
+   "test_x40": "205,173,25",
+   "test_y40": "71,60,92"
+  },
+  "f_missing_fy": {
+   "candidates": [
+    "cy",
+    "50%y"
+   ],
+   "svg2_today": "50%",
+   "svg11": "cy",
+   "source": "cy",
+   "control": false,
+   "script": false,
+   "compare": {
+    "cy": {
+     "px": 0,
+     "max": 0
+    },
+    "50%y": {
+     "px": 21266,
+     "max": 101
+    }
+   },
+   "matches": [
+    "cy"
+   ],
+   "result": "cy",
+   "test_centre": "151,127,51",
+   "test_x40": "71,60,92",
+   "test_y40": "205,173,24"
+  },
+  "f_invalid_fy": {
+   "candidates": [
+    "cy",
+    "50%y"
+   ],
+   "svg2_today": "50%",
+   "svg11": "cy? (1.1: in error)",
+   "source": "cy",
+   "control": false,
+   "script": false,
+   "compare": {
+    "cy": {
+     "px": 0,
+     "max": 0
+    },
+    "50%y": {
+     "px": 21266,
+     "max": 101
+    }
+   },
+   "matches": [
+    "cy"
+   ],
+   "result": "cy",
+   "test_centre": "151,127,51",
+   "test_x40": "71,60,92",
+   "test_y40": "205,173,24"
+  },
+  "f_tpl_fx": {
+   "candidates": [
+    "cx",
+    "50%",
+    "template"
+   ],
+   "svg2_today": "template",
+   "svg11": "template",
+   "source": "template",
+   "control": false,
+   "script": false,
+   "compare": {
+    "cx": {
+     "px": 23477,
+     "max": 202
+    },
+    "50%": {
+     "px": 21492,
+     "max": 167
+    },
+    "template": {
+     "px": 0,
+     "max": 0
+    }
+   },
+   "matches": [
+    "template"
+   ],
+   "result": "template",
+   "test_centre": "199,167,28",
+   "test_x40": "114,96,70",
+   "test_y40": "101,85,76"
+  },
+  "f_tpl_cx_only": {
+   "candidates": [
+    "cx",
+    "50%"
+   ],
+   "svg2_today": "50%",
+   "svg11": "cx (inherited cx)",
+   "source": "cx (cx from the template)",
+   "control": false,
+   "script": false,
+   "compare": {
+    "cx": {
+     "px": 0,
+     "max": 0
+    },
+    "50%": {
+     "px": 21255,
+     "max": 101
+    }
+   },
+   "matches": [
+    "cx"
+   ],
+   "result": "cx",
+   "test_centre": "151,127,51",
+   "test_x40": "205,173,25",
+   "test_y40": "71,60,92"
+  },
+  "f_tpl_cx_own_cx": {
+   "candidates": [
+    "cx",
+    "50%",
+    "template"
+   ],
+   "svg2_today": "50%",
+   "svg11": "cx (own cx)",
+   "source": "cx (own cx, resolved after the chain)",
+   "control": false,
+   "script": false,
+   "compare": {
+    "cx": {
+     "px": 0,
+     "max": 0
+    },
+    "50%": {
+     "px": 21255,
+     "max": 101
+    },
+    "template": {
+     "px": 23477,
+     "max": 202
+    }
+   },
+   "matches": [
+    "cx"
+   ],
+   "result": "cx",
+   "test_centre": "151,127,51",
+   "test_x40": "205,173,25",
+   "test_y40": "71,60,92"
+  },
+  "f_tpl_invalid_fx": {
+   "candidates": [
+    "cx",
+    "50%",
+    "template"
+   ],
+   "svg2_today": "template (#1228 exception)",
+   "svg11": "in error",
+   "source": "template",
+   "control": false,
+   "script": false,
+   "compare": {
+    "cx": {
+     "px": 23477,
+     "max": 202
+    },
+    "50%": {
+     "px": 21492,
+     "max": 167
+    },
+    "template": {
+     "px": 0,
+     "max": 0
+    }
+   },
+   "matches": [
+    "template"
+   ],
+   "result": "template",
+   "test_centre": "199,167,28",
+   "test_x40": "114,96,70",
+   "test_y40": "101,85,76"
+  },
+  "s_remove_fx": {
+   "candidates": [
+    "cx",
+    "50%",
+    "template"
+   ],
+   "svg2_today": "50%",
+   "svg11": "cx",
+   "source": "cx",
+   "control": false,
+   "script": true
+  },
+  "s_setattr_invalid_fx": {
+   "candidates": [
+    "cx",
+    "50%",
+    "template"
+   ],
+   "svg2_today": "50%",
+   "svg11": "in error",
+   "source": "cx",
+   "control": false,
+   "script": true
+  }
+ },
+ "dom": {
+  "ctl_fx_explicit": {
+   "read": "70%",
+   "expected": "70%",
+   "pass": true
+  },
+  "d_fx_fresh": {
+   "read": "50%",
+   "expected": "50%",
+   "pass": true
+  },
+  "d_fx_with_cx": {
+   "read": "50%",
+   "expected": "50%",
+   "pass": true
+  },
+  "d_fx_animval_with_cx": {
+   "read": "50%",
+   "expected": "50%",
+   "pass": true
+  },
+  "d_fx_invalid_with_cx": {
+   "read": "50%",
+   "expected": "50%",
+   "pass": true
+  },
+  "d_fx_removed_with_cx": {
+   "read": "50%",
+   "expected": "50%",
+   "pass": true
+  },
+  "d_fy_with_cy": {
+   "read": "50%",
+   "expected": "50%",
+   "pass": true
+  }
+ }
+}
