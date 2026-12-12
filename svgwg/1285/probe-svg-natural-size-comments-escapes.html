@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Probe: comments and escapes in svg width/height natural sizes</title>
+<link rel="help" href="https://github.com/w3c/csswg-drafts/issues/14117">
+<link rel="help" href="https://github.com/w3c/svgwg/pull/1286">
+<!--
+  Open point 3 of w3c/svgwg#1285: the CSS WG resolution says "literal
+  number-tokens, or dimension-tokens for an absolute length unit". Tokenizing a
+  value as CSS drops comments and decodes escapes, so "100/**/" and "10\px" are
+  single tokens. Does any engine treat them as natural sizes?
+
+  Expected values are those of the algorithm in svgwg PR #1286 (parse a component
+  value, then number-token or absolute dimension-token). They are a reading of
+  the resolution, not something it states; the point of the probe is to see
+  whether engines agree with that reading.
+
+  Section A: natural size only (CSS width/height forced to auto), fresh element.
+  Section B: same values, no CSS override, so the presentation hint is also in
+             play. Shows whether an engine reads the value differently for the
+             two jobs.
+  Section C: same values on the root of an SVG loaded by <img>, naturalWidth.
+
+  Controls:
+   - must differ: "100" (100x100) vs "trash" (300x150), in A and in C.
+   - must not differ: "100" measured twice on two fresh elements (A).
+-->
+<style>
+ body { font: 13px/1.45 -apple-system, system-ui, sans-serif; margin: 1.5rem; max-width: 80rem; }
+ table { border-collapse: collapse; margin: .6rem 0 1.2rem; font-size: 12px; }
+ th, td { border: 1px solid #bbb; padding: 2px 6px; text-align: left; vertical-align: top; }
+ th { background: #eee; }
+ .PASS { color: #060; font-weight: 700; }
+ .FAIL { color: #a00; font-weight: 700; }
+ pre { background: #f5f5f5; padding: .6rem; overflow-x: auto; font-size: 11px; }
+ code.m { white-space: pre-wrap; font-size: 11px; }
+ h2 { font-size: 15px; margin-top: 1.6rem; }
+ #stageA svg { display: block; width: auto; height: auto; }
+ #stageB svg { display: block; }
+ .stage { position: absolute; left: 0; top: 0; width: 800px; visibility: hidden; }
+ #stageC img { display: block; }
+</style>
+
+<h1>Comments and escapes in svg width/height</h1>
+<p>Section A CSS: <code>svg { display: block; width: auto; height: auto; }</code>. Section B CSS: <code>svg { display: block; }</code>. Container 800px wide.</p>
+<p id="status">running...</p>
+<h2>A. Natural size only (CSS width/height auto)</h2>
+<table id="tA"><tr><th>id</th><th>markup</th><th>expected</th><th>got</th><th>verdict</th></tr></table>
+<h2>B. No CSS override (presentation hint and natural size)</h2>
+<table id="tB"><tr><th>id</th><th>markup</th><th>expected</th><th>got</th><th>verdict</th></tr></table>
+<h2>C. SVG loaded by img</h2>
+<table id="tC"><tr><th>id</th><th>svg file content</th><th>expected naturalWidth x naturalHeight</th><th>got</th><th>verdict</th></tr></table>
+<h2>JSON payload</h2>
+<pre id="json">…</pre>
+<div class="stage" id="stageA"></div>
+<div class="stage" id="stageB"></div>
+<div class="stage" id="stageC"></div>
+
+<script>
+// [id, attribute value, expected size per PR #1286 (null = no natural size)]
+const CASES = [
+  ['ctl-100', '100', 100],
+  ['ctl-trash', 'trash', null],
+  ['comment-after', '100/**/', 100],
+  ['comment-before', '/**/100', 100],
+  ['comment-spaced', ' 100 /* x */ ', 100],
+  ['comment-after-px', '100px/**/', 100],
+  ['escape-unit', '10\\px', 10],
+  ['escape-hex-unit', '10\\70 x', 10],
+  ['escape-second-letter', '10p\\x', 10],
+  ['comment-splits-number-unit', '100/**/px', null],
+  ['comment-splits-number', '10/**/0', null],
+  ['ctl-100-again', '100', 100],
+];
+
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const markupFor = (v) => `<svg width="${esc(v)}" height="${esc(v)}"></svg>`;
+const svgFile = (v) => `<svg xmlns="http://www.w3.org/2000/svg" width="${esc(v)}" height="${esc(v)}"/>`;
+const rows = { A: [], B: [], C: [] };
+
+function addRow(table, cells, verdict) {
+  const tr = document.createElement('tr');
+  for (const c of cells) { const td = document.createElement('td'); const code = document.createElement('code'); code.className = 'm'; code.textContent = c; td.append(code); tr.append(td); }
+  const td = document.createElement('td'); td.textContent = verdict; td.className = verdict; tr.append(td);
+  document.getElementById(table).append(tr);
+}
+
+function runInline(section, stageId) {
+  const stage = document.getElementById(stageId);
+  for (const [id, v, n] of CASES) {
+    // The displayed markup is the string that is parsed.
+    stage.innerHTML = markupFor(v);
+    const s = stage.firstElementChild;
+    const got = [s.clientWidth, s.clientHeight];
+    stage.textContent = '';
+    const exp = n === null ? [300, 150] : [n, n];
+    const verdict = got.join() === exp.join() ? 'PASS' : 'FAIL';
+    rows[section].push({ id, value: v, expected: exp, got, verdict });
+    addRow('t' + section, [id, markupFor(v), exp.join('x'), got.join('x')], verdict);
+  }
+}
+
+function loadImg(src) {
+  return new Promise((res) => { const img = new Image(); img.onload = () => res(img); img.onerror = () => res(img); img.src = src; });
+}
+async function runC() {
+  const stage = document.getElementById('stageC');
+  for (const [id, v, n] of CASES) {
+    const img = await loadImg('data:image/svg+xml,' + encodeURIComponent(svgFile(v)));
+    stage.append(img);
+    const got = [img.naturalWidth, img.naturalHeight];
+    img.remove();
+    const exp = n === null ? [300, 150] : [n, n];
+    const verdict = got.join() === exp.join() ? 'PASS' : 'FAIL';
+    rows.C.push({ id, value: v, expected: exp, got, verdict });
+    addRow('tC', [id, svgFile(v), exp.join('x'), got.join('x')], verdict);
+  }
+}
+
+const asciiJSON = (o) => JSON.stringify(o, null, 1)
+  .replace(/[\u007f-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+
+(async () => {
+  runInline('A', 'stageA'); runInline('B', 'stageB'); await runC();
+  const g = (sec, id) => rows[sec].find(r => r.id === id).got.join();
+  const controls = {
+    must_differ_A_100_vs_trash: g('A', 'ctl-100') !== g('A', 'ctl-trash'),
+    must_not_differ_A_100_twice: g('A', 'ctl-100') === g('A', 'ctl-100-again'),
+    must_differ_C_100_vs_trash: g('C', 'ctl-100') !== g('C', 'ctl-trash'),
+  };
+  const count = (l) => ({ pass: l.filter(r => r.verdict === 'PASS').length, total: l.length });
+  const ua = navigator.userAgent;
+  const payload = {
+    probe: 'svg-natural-size-comments-escapes',
+    version: 1,
+    user_agent: ua,
+    engine_hint: /Firefox\//.test(ua) ? 'gecko' : /Chrome\//.test(ua) ? 'blink' : /AppleWebKit/.test(ua) ? 'webkit' : 'unknown',
+    character_set: document.characterSet,
+    controls, controls_passed: Object.values(controls).every(Boolean),
+    summary: { A: count(rows.A), B: count(rows.B), C: count(rows.C) },
+    rows,
+  };
+  document.getElementById('json').textContent = asciiJSON(payload);
+  document.getElementById('status').textContent = 'done. controls_passed=' + payload.controls_passed + ', A ' + payload.summary.A.pass + '/' + payload.summary.A.total + ', B ' + payload.summary.B.pass + '/' + payload.summary.B.total + ', C ' + payload.summary.C.pass + '/' + payload.summary.C.total;
+})();
+</script>
+<script>
+// ---------------------------------------------------------------------------
+// Payload buttons. CANONICAL SOURCE: templates/probe-payload-buttons.html
+//
+// Do NOT hand-edit this block inside a probe. Edit the canonical file and run
+//     python3 tools/sync-probe-buttons.py --apply
+// which rewrites this block in templates/probe-template.html and in every
+// attributes/**/examples/probe-*.html, dom/**, elements/**. Before this tool
+// existed the 38 probes carried 9 different variants of it.
+//
+// Self-contained on purpose: it finds the payload <pre> itself (by #json, else
+// the last <pre> on the page), so it works with every probe style without
+// touching the probe's own logic.
+//
+// Two buttons:
+//   Copy JSON payload: clipboard, for pasting into a conversation or an editor.
+//   Download JSON: writes a correctly-named file where the browser supports
+//     it. MiniBrowser had no download UI until Karl added one on 2026-08-16;
+//     older builds render the blob instead of saving it, and Copy is the
+//     route there.
+//
+// Prefer the download where it works, because a saved file can be read selectively
+// and a pasted one cannot. But the Copy path is now safe too: probes render their
+// payload as ASCII-only JSON (\uXXXX escapes), so a clipboard-and-editor round trip
+// cannot change a byte. That mattered on 2026-08-15, when pasting a payload into a
+// text file re-encoded an em dash in a verdict key and made the row look missing.
+//
+// The downloaded bytes are IDENTICAL to what the page displays. Nothing is
+// injected at save time, so a pasted payload and a saved payload are the same
+// artifact; the run date lives in the filename instead.
+// ---------------------------------------------------------------------------
+(function () {
+  const pre = document.getElementById('json')
+    || [...document.querySelectorAll('pre')].pop();
+  if (!pre) return;
+
+  const bar = document.createElement('p');
+  bar.style.cssText = 'display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:.5rem 0';
+
+  const mkBtn = (label) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.style.cssText = 'font:inherit;padding:.3rem .8rem;cursor:pointer';
+    return b;
+  };
+  const copyBtn = mkBtn('Copy JSON payload');
+  const dlBtn = mkBtn('Download JSON');
+
+  const state = document.createElement('span');
+  state.setAttribute('role', 'status');
+  state.setAttribute('aria-live', 'polite');
+  state.style.cssText = 'font-size:12px;font-weight:700';
+
+  bar.append(copyBtn, dlBtn, state);
+  pre.parentNode.insertBefore(bar, pre);
+
+  const say = (msg, ok) => {
+    state.textContent = msg;
+    state.style.color = ok ? '#060' : '#a00';
+  };
+
+  // Refuse to hand over a payload the probe has not finished writing.
+  const payloadText = () => {
+    const text = pre.textContent.trim();
+    return (!text || text === '…') ? null : text;
+  };
+
+  // Browser + version for the filename. Order matters: Edge's UA contains
+  // "Chrome", and Chrome's contains "Safari", so the specific tests come first.
+  const browserTag = (ua, hint) => {
+    let m;
+    if ((m = /Firefox\/([\d.]+)/.exec(ua))) return 'firefox-' + m[1];
+    if ((m = /Edg\/([\d.]+)/.exec(ua))) return 'edge-' + m[1];
+    if ((m = /(?:Chrome|Chromium)\/([\d.]+)/.exec(ua))) return 'chrome-' + m[1];
+    if ((m = /Version\/([\d.]+)[^)]*Safari/.exec(ua))) return 'safari-' + m[1];
+    if (/AppleWebKit/.test(ua)) return 'webkit-unknown-version';
+    return (hint || 'unknown') + '-unknown-version';
+  };
+
+  const slug = (s) => String(s).replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
+
+  // run-<date>-<browser>-<version>-<probe>.json, matching the naming already
+  // used under <family>/reports/.
+  const suggestedFilename = (text) => {
+    let probe = '', ua = navigator.userAgent, hint = '';
+    try {
+      const p = JSON.parse(text);
+      probe = p.probe || '';
+      ua = p.user_agent || ua;
+      hint = p.engine_hint || '';
+    } catch (e) {
+      // A payload that is not valid JSON is worth saving anyway, so fall back to
+      // the document title so the file is still identifiable.
+      probe = (document.title || 'probe').toLowerCase();
+    }
+    if (!probe) probe = (document.title || 'probe').toLowerCase();
+    const d = new Date();
+    const date = [d.getFullYear(),
+                  String(d.getMonth() + 1).padStart(2, '0'),
+                  String(d.getDate()).padStart(2, '0')].join('-');
+    return ['run', date, browserTag(ua, hint), slug(probe)].join('-') + '.json';
+  };
+
+  copyBtn.addEventListener('click', async () => {
+    const text = payloadText();
+    if (!text) { say('the probe has not finished yet. Wait for "done"', false); return; }
+
+    // The async Clipboard API is frequently unavailable on file:// pages, so
+    // fall back to execCommand, and then to simply leaving the payload
+    // selected so ⌘C works.
+    try {
+      await navigator.clipboard.writeText(text);
+      say('copied ' + text.length.toLocaleString() + ' characters', true);
+      return;
+    } catch (e) { /* fall through to the selection path */ }
+
+    const range = document.createRange();
+    range.selectNodeContents(pre);
+    const sel = getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    say(ok ? 'copied ' + text.length.toLocaleString() + ' characters (fallback)'
+           : 'clipboard blocked. The payload is selected, press ⌘C', ok);
+  });
+
+  dlBtn.addEventListener('click', () => {
+    const text = payloadText();
+    if (!text) { say('the probe has not finished yet. Wait for "done"', false); return; }
+
+    const name = suggestedFilename(text);
+    try {
+      const blob = new Blob([text], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      // Revoke on a timer rather than immediately: some engines have not
+      // finished reading the blob when click() returns.
+      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 10000);
+      // NOT "saved". Nothing here can tell whether a file was actually written:
+      // `'download' in HTMLAnchorElement.prototype` is true even in a browser with
+      // no download UI at all, so there is no feature test to run. MiniBrowser is
+      // exactly that case: the click renders the blob instead of saving it, and
+      // this used to claim success anyway (2026-08-15). Say what was attempted and
+      // let the person looking at their Downloads folder be the judge.
+      say('requested ' + name + '. If nothing appears in Downloads this browser has no '
+          + 'download UI: use Copy instead, the payload is ASCII-only so it survives any '
+          + 'editor', true);
+    } catch (e) {
+      say('download blocked (' + e.name + '). Use Copy instead', false);
+    }
+  });
+})();
+</script>
+</html>
