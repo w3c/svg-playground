@@ -5,7 +5,7 @@ CSS WG resolution: https://github.com/w3c/csswg-drafts/issues/14117#issuecomment
 Spec: https://w3c.github.io/svgwg/svg2-draft/coords.html#SizingSVGInCSS
 WPT: https://wpt.fyi/results/css/css-sizing/svg-intrinsic-size-012.html
 
-On an outermost `<svg>`, the `width` and `height` attributes do two jobs. They become the CSS `width` and `height` (presentation attributes), and they give the element its natural size, the size CSS falls back to when it says `auto`. The CSS WG resolved on 2026-11-11: "width and height only affect natural size if they're literal number-tokens, or dimension-tokens for an absolute length unit". These pages measure the second job only: CSS `width` and `height` are forced to `auto`, so what is left is the natural size or the 300×150 default.
+On an outermost `<svg>`, the `width` and `height` attributes do two jobs. They become the CSS `width` and `height` (presentation attributes), and they give the element its natural size, the size CSS falls back to when it says `auto`. The CSS WG resolved on 2026-11-11: "width and height only affect natural size if they're literal number-tokens, or dimension-tokens for an absolute length unit". These pages mostly measure the second job: CSS `width` and `height` are forced to `auto`, so what is left is the natural size or the 300×150 default.
 
 **Status.** CSS WG resolved; SVG spec text in PR #1286. Negative values, `-0`, comments and escapes are not settled by the resolution and are being raised again with the CSS WG.
 
@@ -72,4 +72,12 @@ Chrome follows the resolution everywhere (it changed on 2026-11-27, https://chro
 
 ### probe-svg-natural-size-comments-escapes.html
 
-No runs yet.
+From the files in [results/](results/), 2026-12-12, same four browsers. All passed the controls. "Expected" is the PR #1286 reading: the value is read as CSS tokens, so comments are dropped and escapes decoded.
+
+| `width`/`height` | expected | Chrome 161 | Firefox 164 | STP 257 | WebKit main |
+|---|---|---|---|---|---|
+| `100/**/`, `/**/100`, ` 100 /* x */ `, `100px/**/` | 100×100 | 100×100 | **300×150** | 100×100 | 100×100 |
+| `10\px`, `10\70 x`, `10p\x` | 10×10 | 10×10 | **300×150** | 10×10 | 10×10 |
+| `100/**/px`, `10/**/0` (a comment splits the value) | 300×150 | 300×150 | 300×150 | 300×150 | 300×150 |
+
+Those rows are section A (natural size only); section C (`<img>`) gives the same in every browser. In section B, where the presentation attribute is also in play, all four browsers give 100×100 and 10×10 for these values. So Firefox reads the attribute as CSS for the presentation attribute, and with a stricter parser, without comments or escapes, for the natural size. Chrome and WebKit read it as CSS for both.

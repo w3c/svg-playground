@@ -1,0 +1,503 @@
+{
+ "probe": "svg-natural-size-comments-escapes",
+ "version": 1,
+ "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15",
+ "engine_hint": "webkit",
+ "character_set": "UTF-8",
+ "controls": {
+  "must_differ_A_100_vs_trash": true,
+  "must_not_differ_A_100_twice": true,
+  "must_differ_C_100_vs_trash": true
+ },
+ "controls_passed": true,
+ "summary": {
+  "A": {
+   "pass": 12,
+   "total": 12
+  },
+  "B": {
+   "pass": 12,
+   "total": 12
+  },
+  "C": {
+   "pass": 12,
+   "total": 12
+  }
+ },
+ "rows": {
+  "A": [
+   {
+    "id": "ctl-100",
+    "value": "100",
+    "expected": [
+     100,
+     100
+    ],
+    "got": [
+     100,
+     100
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "ctl-trash",
+    "value": "trash",
+    "expected": [
+     300,
+     150
+    ],
+    "got": [
+     300,
+     150
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "comment-after",
+    "value": "100/**/",
+    "expected": [
+     100,
+     100
+    ],
+    "got": [
+     100,
+     100
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "comment-before",
+    "value": "/**/100",
+    "expected": [
+     100,
+     100
+    ],
+    "got": [
+     100,
+     100
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "comment-spaced",
+    "value": " 100 /* x */ ",
+    "expected": [
+     100,
+     100
+    ],
+    "got": [
+     100,
+     100
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "comment-after-px",
+    "value": "100px/**/",
+    "expected": [
+     100,
+     100
+    ],
+    "got": [
+     100,
+     100
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "escape-unit",
+    "value": "10\\px",
+    "expected": [
+     10,
+     10
+    ],
+    "got": [
+     10,
+     10
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "escape-hex-unit",
+    "value": "10\\70 x",
+    "expected": [
+     10,
+     10
+    ],
+    "got": [
+     10,
+     10
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "escape-second-letter",
+    "value": "10p\\x",
+    "expected": [
+     10,
+     10
+    ],
+    "got": [
+     10,
+     10
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "comment-splits-number-unit",
+    "value": "100/**/px",
+    "expected": [
+     300,
+     150
+    ],
+    "got": [
+     300,
+     150
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "comment-splits-number",
+    "value": "10/**/0",
+    "expected": [
+     300,
+     150
+    ],
+    "got": [
+     300,
+     150
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "ctl-100-again",
+    "value": "100",
+    "expected": [
+     100,
+     100
+    ],
+    "got": [
+     100,
+     100
+    ],
+    "verdict": "PASS"
+   }
+  ],
+  "B": [
+   {
+    "id": "ctl-100",
+    "value": "100",
+    "expected": [
+     100,
+     100
+    ],
+    "got": [
+     100,
+     100
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "ctl-trash",
+    "value": "trash",
+    "expected": [
+     300,
+     150
+    ],
+    "got": [
+     300,
+     150
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "comment-after",
+    "value": "100/**/",
+    "expected": [
+     100,
+     100
+    ],
+    "got": [
+     100,
+     100
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "comment-before",
+    "value": "/**/100",
+    "expected": [
+     100,
+     100
+    ],
+    "got": [
+     100,
+     100
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "comment-spaced",
+    "value": " 100 /* x */ ",
+    "expected": [
+     100,
+     100
+    ],
+    "got": [
+     100,
+     100
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "comment-after-px",
+    "value": "100px/**/",
+    "expected": [
+     100,
+     100
+    ],
+    "got": [
+     100,
+     100
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "escape-unit",
+    "value": "10\\px",
+    "expected": [
+     10,
+     10
+    ],
+    "got": [
+     10,
+     10
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "escape-hex-unit",
+    "value": "10\\70 x",
+    "expected": [
+     10,
+     10
+    ],
+    "got": [
+     10,
+     10
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "escape-second-letter",
+    "value": "10p\\x",
+    "expected": [
+     10,
+     10
+    ],
+    "got": [
+     10,
+     10
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "comment-splits-number-unit",
+    "value": "100/**/px",
+    "expected": [
+     300,
+     150
+    ],
+    "got": [
+     300,
+     150
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "comment-splits-number",
+    "value": "10/**/0",
+    "expected": [
+     300,
+     150
+    ],
+    "got": [
+     300,
+     150
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "ctl-100-again",
+    "value": "100",
+    "expected": [
+     100,
+     100
+    ],
+    "got": [
+     100,
+     100
+    ],
+    "verdict": "PASS"
+   }
+  ],
+  "C": [
+   {
+    "id": "ctl-100",
+    "value": "100",
+    "expected": [
+     100,
+     100
+    ],
+    "got": [
+     100,
+     100
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "ctl-trash",
+    "value": "trash",
+    "expected": [
+     300,
+     150
+    ],
+    "got": [
+     300,
+     150
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "comment-after",
+    "value": "100/**/",
+    "expected": [
+     100,
+     100
+    ],
+    "got": [
+     100,
+     100
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "comment-before",
+    "value": "/**/100",
+    "expected": [
+     100,
+     100
+    ],
+    "got": [
+     100,
+     100
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "comment-spaced",
+    "value": " 100 /* x */ ",
+    "expected": [
+     100,
+     100
+    ],
+    "got": [
+     100,
+     100
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "comment-after-px",
+    "value": "100px/**/",
+    "expected": [
+     100,
+     100
+    ],
+    "got": [
+     100,
+     100
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "escape-unit",
+    "value": "10\\px",
+    "expected": [
+     10,
+     10
+    ],
+    "got": [
+     10,
+     10
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "escape-hex-unit",
+    "value": "10\\70 x",
+    "expected": [
+     10,
+     10
+    ],
+    "got": [
+     10,
+     10
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "escape-second-letter",
+    "value": "10p\\x",
+    "expected": [
+     10,
+     10
+    ],
+    "got": [
+     10,
+     10
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "comment-splits-number-unit",
+    "value": "100/**/px",
+    "expected": [
+     300,
+     150
+    ],
+    "got": [
+     300,
+     150
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "comment-splits-number",
+    "value": "10/**/0",
+    "expected": [
+     300,
+     150
+    ],
+    "got": [
+     300,
+     150
+    ],
+    "verdict": "PASS"
+   },
+   {
+    "id": "ctl-100-again",
+    "value": "100",
+    "expected": [
+     100,
+     100
+    ],
+    "got": [
+     100,
+     100
+    ],
+    "verdict": "PASS"
+   }
+  ]
+ }
+}
