@@ -5,7 +5,7 @@ Spec: https://drafts.csswg.org/filter-effects-1/#feTurbulenceElement
 
 Filter Effects 1 gives C code as "the exact algorithm used for this filter effect". Its `init()` has two rules for the random gradient vectors that SVG 1.1 did not have:
 
-- `do { ... } while (both components are 0)`: a (0, 0) vector is drawn again. Agreed by the SVG WG on 2015-01-15 (https://www.w3.org/2015/01/15-svg-minutes.html), after a report that some seeds (514 among them) left holes in the noise.
+- `do { ... } while (both components are 0)`: a (0, 0) vector is drawn again. Agreed by the SVG WG on 2015-01-15 (https://www.w3.org/2015/01/15-svg-minutes.html), after a report that some seeds (514 among them) left voids in the noise (https://lists.w3.org/Archives/Public/www-svg/2015Jan/0005.html). In the SVG 1.1 code, a (0, 0) vector is divided by its length, 0. The result of 0 / 0 is not a number, so the noise value is not a number in every lattice cell that has this vector at one of its corners, and these cells are drawn without noise.
 - `if (s > 1) { i--; continue; }`: a vector longer than 1 is drawn again, so that all directions are equally likely. Added in 2018 for https://github.com/w3c/fxtf-drafts/issues/115.
 
 Each redrawn vector consumes two random numbers, so every later gradient and the lattice shuffle change: the whole image differs, not one spot.
@@ -20,7 +20,7 @@ Each redrawn vector consumes two random numbers, so every later gradient and the
 
 The page shows the JavaScript copy of the spec code it uses. Its controls: the spec's own test of the random number generator (the 10000th number from seed 1 is 1043618065); seed 1 must be close to the computed image (must not change); seed 1 must be far from the seed 2 image (must change); no drawing may be blank.
 
-Version 2 of the page adds pair rows: seed 1657836 has a (0, 0) vector as its very first vector, so drawing it again makes the rest of the computation identical to the one for seed 172967168 (the second random number). The two seeds must draw the same noise with or without the 2018 rule. Same for 4526555 and 70025984. This is the planned WPT reftest. Runs of version 2 are named `-v2`.
+Version 2 of the page adds pair rows. Each vector takes two numbers from the random sequence. With seed 1657836, the sequence starts 2093445888, 172967168, and both numbers give a component of 0, so the first vector is (0, 0) and is drawn again from the next numbers. Those are exactly the sequence of seed 172967168 from its start, so the two seeds must draw the same noise. The 2018 rule is applied to the same numbers in both, so this holds with or without it. The same goes for 4526555 (sequence 915882240, 70025984, ...) and 70025984. This is the planned WPT reftest. Runs of version 2 are named `-v2`.
 
 ## Results
 
